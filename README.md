@@ -34,4 +34,4 @@ Then open http://localhost:8000. Opening index.html directly from disk will not 
 
 ## Settlement mode
 
-Open `settlement.html` (https://sohanmw.github.io/last-fence/settlement.html once GitHub Pages is on). Grow a fenced camp: build, give survivors jobs, keep food, water and ammo coming, and hold the fence at night. Time only moves while you play.
+Open `settlement.html` (https://sohanmw.github.io/last-fence/settlement.html). Grow a fenced camp: build, give survivors jobs, keep food, water and ammo coming, and hold the fence at night. Time only moves while you play.
