@@ -6,40 +6,55 @@
 <title>Last Fence: Settlement</title>
 <meta name="description" content="Last Fence Settlement is a 3D zombie apocalypse survival simulation. Grow a fenced camp, give survivors jobs, manage food and water, and hold off night attacks.">
 <style>
+:root{--gold:#ffc31f;--ink:#f6ecd6;--glass:rgba(22,16,9,.74);--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#8d774f;color:#f6ecd6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#8d774f;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42))}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,select{font:inherit;color:inherit;border:0;cursor:pointer}
-button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-.card{background:#241a10ee;border:1px solid #ffffff26;border-radius:10px}
-#top{position:fixed;left:0;right:0;top:0;padding:calc(6px + env(safe-area-inset-top)) 8px 0;display:flex;flex-direction:column;gap:5px;pointer-events:none;font-weight:800;font-variant-numeric:tabular-nums}
-.row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
-.chip{padding:3px 8px;font-size:13px;white-space:nowrap}
-.chip small{font-weight:600;opacity:.75;font-size:10px}
-.chip.low{background:#8d2015ee}
-#top button{pointer-events:auto;min-width:34px;padding:3px 8px;font-size:13px}
-#bottom{position:fixed;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-#tabs{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
-#tabs button{padding:9px 14px;font-weight:900;font-size:14px;background:#5a4225;border:2px solid #b8925a;border-radius:10px}
-#tabs button.on{background:#ffc31f;color:#2b1c00}
-#panel{pointer-events:auto;width:min(620px,100%);max-height:38vh;overflow:auto;padding:8px;touch-action:pan-y}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-.item{background:#3a2b19;border:2px solid #6e5836;border-radius:9px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:2px}
-.item b{font-size:13px}.item small{font-size:11px;color:#d3c19d;line-height:1.35}.item em{font-style:normal;font-size:11px;font-weight:800;color:#ffd23f}
-.item:disabled{opacity:.5}
-.person{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff1a;font-size:13px}
-.person .who{flex:1;min-width:0}.person small{display:block;font-size:11px;color:#d3c19d}
-.person select{background:#3a2b19;border:1px solid #b8925a;border-radius:7px;padding:5px}
-#hint{font-size:13px;font-weight:700;padding:6px 12px;text-align:center;max-width:560px}
-#log{position:fixed;left:8px;top:96px;width:min(300px,70vw);font-size:12px;line-height:1.4;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none;font-weight:700}
-#modal{position:fixed;inset:0;background:#0d0904cc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
-#modal>div{max-width:440px;padding:20px;text-align:center}
-#modal h2{font-style:italic;font-weight:900;color:#ffc93a;font-size:28px;margin-bottom:8px}
-#modal p{font-size:14px;line-height:1.55;margin-bottom:14px;white-space:pre-line}
-#modal button{display:block;width:100%;margin-top:7px;padding:11px;border-radius:10px;background:#ffc31f;color:#2b1c00;font-weight:900}
-#modal button.alt{background:#4a371f;color:#fff}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .vi{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-weight:800;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:13px;white-space:nowrap;border-radius:999px}
+.chip .vi{width:17px;height:17px}
+.chip small{font-weight:600;opacity:.7;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.chip.low{background:rgba(170,38,24,.88);border-color:rgba(255,120,100,.5);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,80,60,.22)}}
+#top button{pointer-events:auto;min-width:36px;height:34px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;border-radius:999px}
+#top button:active{transform:scale(.95)}
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#tabs{display:flex;gap:4px;pointer-events:auto;padding:4px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#tabs button{white-space:nowrap;padding:9px 12px;font-weight:700;font-size:13px;background:transparent;border-radius:12px;display:inline-flex;align-items:center;gap:6px;color:#e9dcc0}
+#tabs button:active{transform:scale(.97)}
+#tabs button.on{background:linear-gradient(#ffd54a,#e8a600);color:#2b1c00;box-shadow:0 2px 10px rgba(255,195,31,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+#panel{pointer-events:auto;width:min(640px,100%);max-height:42vh;overflow:auto;padding:10px;border-radius:18px;touch-action:pan-y}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);transition:transform .12s,background .15s,border-color .15s}
+.item:hover{background:rgba(255,255,255,.11);border-color:rgba(255,195,31,.45)}
+.item:active{transform:scale(.97)}
+.item b{font-size:13px;margin-top:2px}
+.item small{font-size:11px;color:#cdbb97;line-height:1.35}
+.item em{font-style:normal;font-size:12px;font-weight:800;color:var(--gold);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
+.item:disabled{opacity:.42;transform:none}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,195,31,.14);margin-bottom:2px}
+.ico .vi{width:22px;height:22px}
+.person{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#1a1009;background:var(--c,#999);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);flex:none}
+.person .who{flex:1;min-width:0}
+.person small{display:block;font-size:11px;color:#cdbb97;margin-top:2px}
+.person select{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:7px 8px;color:var(--ink)}
+#hint{font-size:13px;font-weight:700;padding:6px 10px 10px;text-align:center;max-width:560px;color:#f2e6c9}
+#log{position:fixed;left:10px;top:118px;width:min(320px,72vw);font-size:12px;line-height:1.35;pointer-events:none;font-weight:700;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#log>div{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:5px 9px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#modal{position:fixed;inset:0;background:rgba(10,7,4,.6);display:none;align-items:center;justify-content:center;padding:18px;z-index:5;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#modal>div{max-width:440px;width:100%;padding:24px;text-align:center}
+#modal h2{font-weight:900;letter-spacing:.02em;color:var(--gold);font-size:24px;margin-bottom:10px}
+#modal p{font-size:14px;line-height:1.55;margin-bottom:16px;white-space:pre-line;color:#efe3c8}
+#modal button{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;background:linear-gradient(#ffd54a,#e8a600);color:#2b1c00;font-weight:800}
+#modal button.alt{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line)}
+@media (max-width:480px){.chip{padding:5px 9px;font-size:12px}.chip small{display:none}#tabs button{padding:9px 9px;font-size:12px;white-space:nowrap}#top{gap:4px}#log{top:100px}}
 </style>
 </head>
 <body>
@@ -57,16 +72,18 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offs
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,pickOne=a=>a[Math.random()*a.length|0];
 
-const ICONS={"food": "<path fill=\"#e8432e\" d=\"M12 7c5 0 9 2.6 9 7.200C21 19 17 22 12 22s-9-3-9-7.800C3 9.6 7 7 12 7z\"/><path fill=\"#5fb83d\" d=\"M12 9 7 8l3-1.500L9 3l3 2.500L15 3l-1 3.500L17 8z\"/>", "water": "<path fill=\"#3fa9f5\" d=\"M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z\"/>", "wood": "<rect x=\"2\" y=\"7\" width=\"17\" height=\"10\" rx=\"3\" fill=\"#a9713f\"/><ellipse cx=\"18.5\" cy=\"12\" rx=\"3.5\" ry=\"5\" fill=\"#dfb57d\"/><ellipse cx=\"18.5\" cy=\"12\" rx=\"1.5\" ry=\"2.3\" fill=\"#a9713f\"/>", "scrap": "<path fill=\"#aab4bc\" fill-rule=\"evenodd\" d=\"M10 2h4l.500 3 1.7.700 2.5-1.8 2.8 2.8-1.8 2.5.700 1.7 3 .500v4l-3 .500-.700 1.7 1.8 2.5-2.8 2.8-2.5-1.8-1.7.700L14 22h-4l-.500-3-1.7-.700-2.5 1.8-2.8-2.8 1.8-2.5-.700-1.7-3-.500v-4l3-.500.7-1.7-1.8-2.5 2.8-2.8 2.5 1.800L9.5 5zM12 8.500a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z\"/>", "ammo": "<path fill=\"#e8b13a\" d=\"M4 10c0-4 2-7 3-8 1 1 3 4 3 8v9H4zM14 10c0-4 2-7 3-8 1 1 3 4 3 8v9h-6z\"/><path fill=\"#a8761c\" d=\"M4 20h6v2H4zM14 20h6v2h-6z\"/>", "meds": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"16\" rx=\"3\" fill=\"#eee\"/><path fill=\"#d93a34\" d=\"M10 8h4v3h3v4h-3v3h-4v-3H7v-4h3z\"/>", "fence": "<path fill=\"#c99a62\" d=\"M3 6l2-3 2 3v15H3zM10 6l2-3 2 3v15h-4zM17 6l2-3 2 3v15h-4z\"/><path fill=\"#8a6238\" d=\"M1 9h22v2.500H1zM1 15h22v2.500H1z\"/>", "people": "<g fill=\"currentColor\"><circle cx=\"8.5\" cy=\"7\" r=\"3.5\"/><path d=\"M2 20c0-5 3-8 6.5-8s6.5 3 6.5 8z\"/><circle cx=\"17\" cy=\"8\" r=\"2.8\"/><path d=\"M16 12.500c3.5-.500 6 2.5 6 7h-5c0-3-.300-5-1-7z\"/></g>", "hammer": "<path fill=\"#aab4bc\" d=\"M8 3h7l4 4-2 2-2-2-2 2-6-4z\"/><path fill=\"#b5773f\" d=\"M11 7.500l2.5 2.5-8.5 11.5-3-3z\"/>", "moon": "<path fill=\"#ffd766\" d=\"M14 2a10 10 0 1 0 8 14A8 8 0 0 1 14 2z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#ffbf2f\"/><path stroke=\"#ffbf2f\" stroke-width=\"2.2\" stroke-linecap=\"round\" d=\"M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2\"/>", "skull": "<path fill=\"#e8e2d4\" fill-rule=\"evenodd\" d=\"M12 2c-5.5 0-9 3.6-9 8.5 0 3 1.5 5 3.5 6V21h11v-4.500c2-1 3.5-3 3.5-6C21 5.6 17.5 2 12 2zM8.3 9a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600zm7.4 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600zM12 14l1.5 3h-3z\"/>", "warn": "<path fill=\"#ffc31f\" d=\"M12 2 23 21H1z\"/><path fill=\"#2b1c00\" d=\"M10.8 8h2.400v7h-2.400zM10.8 16.500h2.400v2.500h-2.400z\"/>", "walk": "<path stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" d=\"M3 12h13M11 6l6 6-6 6M21 3v18\"/>", "join": "<g fill=\"#7ddc6a\"><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M2 21c0-5 3-8 7-8s7 3 7 8zM17 7h2v3h3v2h-3v3h-2v-3h-3v-2h3z\"/></g>", "burst": "<path fill=\"#ff7a2f\" d=\"m12 1 2.5 6 6-3-2.5 6 6 2-6 2.5 2.5 6.5-6-3-2.5 5-2.5-5-6 3 2.5-6.5-6-2.5 6-2-2.5-6 6 3z\"/>", "target": "<g fill=\"none\" stroke=\"#ff6a55\" stroke-width=\"2.4\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M12 1v6M12 17v6M1 12h6M17 12h6\"/></g>", "turret": "<path fill=\"#aab4bc\" d=\"M11 6h11v3H11zM11 10.500h11v2H11z\"/><path fill=\"#6f7d88\" d=\"M3 7a5 5 0 0 1 8-2v10H3z\"/><path fill=\"#8a6238\" d=\"M5 15h5l4 7h-3l-3.5-4L4 22H1z\"/>", "soldier": "<path fill=\"#7d8c4a\" d=\"M3 15C3 8 7 4 12 4s9 4 9 11z\"/><path fill=\"#56622f\" d=\"M1.5 15h21v3h-21z\"/><path fill=\"#d9a877\" d=\"M7 18h10c0 3-2 4-5 4s-5-1-5-4z\"/>", "wall": "<path fill=\"#b9563d\" d=\"M2 4h9v4.500H2zM13 4h9v4.500h-9zM2 10h4v4.500H2zM8 10h9v4.500H8zM19 10h3v4.500h-3zM2 16h9v4.500H2zM13 16h9v4.500h-9z\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#f2b51d\"/><circle cx=\"12\" cy=\"12\" r=\"6.5\" fill=\"none\" stroke=\"#ffe27a\" stroke-width=\"2\"/>", "horn": "<path fill=\"currentColor\" d=\"M3 9h4l11-6v18L7 15H3zM6 16h3l1.5 6h-3z\"/><path stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\" d=\"M20.5 8.500v7\"/>", "play": "<path fill=\"currentColor\" d=\"M6 3l15 9-15 9z\"/>", "pause": "<path fill=\"currentColor\" d=\"M5 4h5v16H5zM14 4h5v16h-5z\"/>", "restart": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" d=\"M5 12a7 7 0 1 0 2.5-5.4\"/><path fill=\"currentColor\" d=\"M3 3l8 1.5-6 6z\"/>", "sound": "<path fill=\"currentColor\" d=\"M3 9h4l6-5v16l-6-5H3z\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" d=\"M16 8.500a5 5 0 0 1 0 7M18.5 5.500a9 9 0 0 1 0 13\"/>", "mute": "<path fill=\"currentColor\" d=\"M3 9h4l6-5v16l-6-5H3z\"/><path stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" d=\"m16 9 6 6M22 9l-6 6\"/>", "expand": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7\"/>", "heart": "<path fill=\"#f0524a\" d=\"M12 21C5 16 2 12.5 2 8.500A5 5 0 0 1 12 6a5 5 0 0 1 10 2.500C22 12.5 19 16 12 21z\"/>", "mood": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#ffd23f\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.6\" fill=\"#3a2a00\"/><circle cx=\"15.5\" cy=\"9.5\" r=\"1.6\" fill=\"#3a2a00\"/><path d=\"M7.5 14.500q4.5 4 9 0\" fill=\"none\" stroke=\"#3a2a00\" stroke-width=\"2\" stroke-linecap=\"round\"/>"};
+const ICONS={"food": "<path fill=\"#e8432e\" d=\"M12 7c5 0 9 2.6 9 7.200C21 19 17 22 12 22s-9-3-9-7.800C3 9.6 7 7 12 7z\"/><path fill=\"#5fb83d\" d=\"M12 9 7 8l3-1.500L9 3l3 2.500L15 3l-1 3.500L17 8z\"/>", "water": "<path fill=\"#3fa9f5\" d=\"M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z\"/>", "wood": "<rect x=\"2\" y=\"7\" width=\"17\" height=\"10\" rx=\"3\" fill=\"#a9713f\"/><ellipse cx=\"18.5\" cy=\"12\" rx=\"3.5\" ry=\"5\" fill=\"#dfb57d\"/><ellipse cx=\"18.5\" cy=\"12\" rx=\"1.5\" ry=\"2.3\" fill=\"#a9713f\"/>", "scrap": "<path fill=\"#aab4bc\" fill-rule=\"evenodd\" d=\"M10 2h4l.500 3 1.7.700 2.5-1.8 2.8 2.8-1.8 2.5.700 1.7 3 .500v4l-3 .500-.700 1.7 1.8 2.5-2.8 2.8-2.5-1.8-1.7.700L14 22h-4l-.500-3-1.7-.700-2.5 1.8-2.8-2.8 1.8-2.5-.700-1.7-3-.500v-4l3-.500.7-1.7-1.8-2.5 2.8-2.8 2.5 1.800L9.5 5zM12 8.500a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z\"/>", "ammo": "<path fill=\"#e8b13a\" d=\"M4 10c0-4 2-7 3-8 1 1 3 4 3 8v9H4zM14 10c0-4 2-7 3-8 1 1 3 4 3 8v9h-6z\"/><path fill=\"#a8761c\" d=\"M4 20h6v2H4zM14 20h6v2h-6z\"/>", "meds": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"16\" rx=\"3\" fill=\"#eee\"/><path fill=\"#d93a34\" d=\"M10 8h4v3h3v4h-3v3h-4v-3H7v-4h3z\"/>", "fence": "<path fill=\"#c99a62\" d=\"M3 6l2-3 2 3v15H3zM10 6l2-3 2 3v15h-4zM17 6l2-3 2 3v15h-4z\"/><path fill=\"#8a6238\" d=\"M1 9h22v2.500H1zM1 15h22v2.500H1z\"/>", "people": "<g fill=\"currentColor\"><circle cx=\"8.5\" cy=\"7\" r=\"3.5\"/><path d=\"M2 20c0-5 3-8 6.5-8s6.5 3 6.5 8z\"/><circle cx=\"17\" cy=\"8\" r=\"2.8\"/><path d=\"M16 12.500c3.5-.500 6 2.5 6 7h-5c0-3-.300-5-1-7z\"/></g>", "hammer": "<path fill=\"#aab4bc\" d=\"M8 3h7l4 4-2 2-2-2-2 2-6-4z\"/><path fill=\"#b5773f\" d=\"M11 7.500l2.5 2.5-8.5 11.5-3-3z\"/>", "moon": "<path fill=\"#ffd766\" d=\"M14 2a10 10 0 1 0 8 14A8 8 0 0 1 14 2z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#ffbf2f\"/><path stroke=\"#ffbf2f\" stroke-width=\"2.2\" stroke-linecap=\"round\" d=\"M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2\"/>", "skull": "<path fill=\"#e8e2d4\" fill-rule=\"evenodd\" d=\"M12 2c-5.5 0-9 3.6-9 8.5 0 3 1.5 5 3.5 6V21h11v-4.500c2-1 3.5-3 3.5-6C21 5.6 17.5 2 12 2zM8.3 9a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600zm7.4 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600zM12 14l1.5 3h-3z\"/>", "warn": "<path fill=\"#ffc31f\" d=\"M12 2 23 21H1z\"/><path fill=\"#2b1c00\" d=\"M10.8 8h2.400v7h-2.400zM10.8 16.500h2.400v2.500h-2.400z\"/>", "walk": "<path stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" d=\"M3 12h13M11 6l6 6-6 6M21 3v18\"/>", "join": "<g fill=\"#7ddc6a\"><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M2 21c0-5 3-8 7-8s7 3 7 8zM17 7h2v3h3v2h-3v3h-2v-3h-3v-2h3z\"/></g>", "burst": "<path fill=\"#ff7a2f\" d=\"m12 1 2.5 6 6-3-2.5 6 6 2-6 2.5 2.5 6.5-6-3-2.5 5-2.5-5-6 3 2.5-6.5-6-2.5 6-2-2.5-6 6 3z\"/>", "target": "<g fill=\"none\" stroke=\"#ff6a55\" stroke-width=\"2.4\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M12 1v6M12 17v6M1 12h6M17 12h6\"/></g>", "turret": "<path fill=\"#aab4bc\" d=\"M11 6h11v3H11zM11 10.500h11v2H11z\"/><path fill=\"#6f7d88\" d=\"M3 7a5 5 0 0 1 8-2v10H3z\"/><path fill=\"#8a6238\" d=\"M5 15h5l4 7h-3l-3.5-4L4 22H1z\"/>", "soldier": "<path fill=\"#7d8c4a\" d=\"M3 15C3 8 7 4 12 4s9 4 9 11z\"/><path fill=\"#56622f\" d=\"M1.5 15h21v3h-21z\"/><path fill=\"#d9a877\" d=\"M7 18h10c0 3-2 4-5 4s-5-1-5-4z\"/>", "wall": "<path fill=\"#b9563d\" d=\"M2 4h9v4.500H2zM13 4h9v4.500h-9zM2 10h4v4.500H2zM8 10h9v4.500H8zM19 10h3v4.500h-3zM2 16h9v4.500H2zM13 16h9v4.500h-9z\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#f2b51d\"/><circle cx=\"12\" cy=\"12\" r=\"6.5\" fill=\"none\" stroke=\"#ffe27a\" stroke-width=\"2\"/>", "horn": "<path fill=\"currentColor\" d=\"M3 9h4l11-6v18L7 15H3zM6 16h3l1.5 6h-3z\"/><path stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\" d=\"M20.5 8.500v7\"/>", "play": "<path fill=\"currentColor\" d=\"M6 3l15 9-15 9z\"/>", "pause": "<path fill=\"currentColor\" d=\"M5 4h5v16H5zM14 4h5v16h-5z\"/>", "restart": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" d=\"M5 12a7 7 0 1 0 2.5-5.4\"/><path fill=\"currentColor\" d=\"M3 3l8 1.5-6 6z\"/>", "sound": "<path fill=\"currentColor\" d=\"M3 9h4l6-5v16l-6-5H3z\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" d=\"M16 8.500a5 5 0 0 1 0 7M18.5 5.500a9 9 0 0 1 0 13\"/>", "mute": "<path fill=\"currentColor\" d=\"M3 9h4l6-5v16l-6-5H3z\"/><path stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" d=\"m16 9 6 6M22 9l-6 6\"/>", "expand": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7\"/>", "heart": "<path fill=\"#f0524a\" d=\"M12 21C5 16 2 12.5 2 8.500A5 5 0 0 1 12 6a5 5 0 0 1 10 2.500C22 12.5 19 16 12 21z\"/>", "mood": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#ffd23f\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.6\" fill=\"#3a2a00\"/><circle cx=\"15.5\" cy=\"9.5\" r=\"1.6\" fill=\"#3a2a00\"/><path d=\"M7.5 14.500q4.5 4 9 0\" fill=\"none\" stroke=\"#3a2a00\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "house": "<path fill=\"#e7c9a0\" d=\"M12 3 2 11h3v10h14V11h3z\"/><path fill=\"#a9713f\" d=\"M10 15h4v6h-4z\"/>", "leaf": "<path fill=\"#6fbf4a\" d=\"M4 20C4 9 10 4 20 4c0 10-5 16-16 16z\"/><path fill=\"none\" stroke=\"#2e6b2a\" stroke-width=\"1.6\" d=\"M4 20 14 10\"/>", "anvil": "<path fill=\"#8c96a0\" d=\"M2 7h16v3h-3l1 2c3 0 4 2 4 4H3c0-2 1-4 4-4l1-2H2z\"/><path fill=\"#5c6670\" d=\"M8 16h8v4H8z\"/>", "cross": "<path fill=\"#2f9e57\" d=\"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z\"/>", "tower": "<path fill=\"#b08a60\" d=\"M6 9h12v12H6z\"/><path fill=\"#7a5238\" d=\"M4 4h16v4H4z\"/><path fill=\"#5c3d24\" d=\"M10 14h4v7h-4z\"/>"};
 const ic=n=>`<svg class="vi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 /* ---------- scene ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#b99a68');scene.fog=new THREE.Fog('#b99a68',108,152);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,400);
 const hemi=new THREE.HemisphereLight('#fff1d6','#6b4f33',1.4);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffe6b8',2.5);sun.position.set(-20,36,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -74,6 +91,11 @@ Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:
 const campGlow=new THREE.PointLight('#ff9a3c',0,26,1.3);campGlow.position.set(0,3,0);scene.add(campGlow);
 const loader=new THREE.TextureLoader();
 function tex(n,r,color=true){const t=loader.load('tex/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(r,r);t.anisotropy=4;if(color)t.colorSpace=THREE.SRGBColorSpace;return t}
+
+/* ---------- contact shadows ---------- */
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.6)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}),blobGeo=new THREE.PlaneGeometry(1,1);
+function contact(r){const m=new THREE.Mesh(blobGeo,blobMat);m.rotation.x=-Math.PI/2;m.scale.setScalar(r);m.position.y=.02;m.renderOrder=-1;return m}
 
 /* ---------- shapes ---------- */
 const col=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
@@ -111,7 +133,7 @@ function figure(shirt,pants,skin,zombie){
     g={body:mergeGeometries(body),leg};geoCache.set(key,g)}
   const o=new THREE.Group(),b=new THREE.Mesh(g.body,mat);b.castShadow=true;o.add(b);o.body=b;
   o.legs=[-.13,.13].map(s=>{const l=new THREE.Mesh(g.leg,mat);l.position.set(0,.72,s);l.castShadow=true;o.add(l);return l});
-  o.scale.setScalar(1.15);scene.add(o);return o; // faces +x
+  o.add(contact(.5));o.scale.setScalar(1.15);scene.add(o);return o; // faces +x
 }
 function stride(o,t,a){o.legs[0].rotation.z=Math.sin(t)*.6*a;o.legs[1].rotation.z=-Math.sin(t)*.6*a}
 const face=(o,dx,dz)=>o.rotation.y=Math.atan2(-dz,dx);
@@ -147,6 +169,7 @@ const scaffold=()=>mesh([box(2.4,.12,2.4,'#8d7048',0,.06,0),...[-1,1].flatMap(a=
 const NAMES=["Ethan", "Olivia", "Marcus", "Emma", "Lucas", "Sophia", "Noah", "Lena", "Oliver", "Chloe", "Jonas", "Mia", "Daniel", "Sofia", "Adam", "Nadia", "Felix", "Grace", "Rosa", "Leo", "Ivy", "Jack", "Clara", "Theo"];
 const SKILLS=['farm','water','wood','scrap','craft','medic','guard','build'];
 const JOBS={idle:'Resting',build:'Builder',farm:'Farmer',water:'Water carrier',wood:'Wood cutter',scrap:'Scrap picker',craft:'Ammo maker',medic:'Medic',guard:'Guard'};
+const BIC={shack:'house',farm:'leaf',well:'water',lumber:'wood',scrap:'scrap',bench:'anvil',clinic:'cross',tower:'tower'};
 const RES={food:ic('food'),water:ic('water'),wood:ic('wood'),scrap:ic('scrap'),ammo:ic('ammo'),meds:ic('meds')};
 const DAY=70,NIGHT=40,SIZES=[[7,6],[9,8],[11,10],[13,12]],EXPAND=[{wood:80,scrap:40},{wood:160,scrap:100},{wood:280,scrap:200}];
 let S,paused=false,speed=1,zombies=[],shots=[],placing=null,tab=null,sel=null,logs=[],asking=false,clockT=0;
@@ -205,7 +228,7 @@ const free=(i,j)=>!at(i,j)&&!(Math.abs(cx(i))<2&&Math.abs(cz(j))<2);
 const scorchGeo=new THREE.PlaneGeometry(2.8,2.8),scorchMat=new THREE.MeshBasicMaterial({color:'#120c06',transparent:true,opacity:.75,depthWrite:false});
 function syncBuilding(b){if(b._m)scene.remove(b._m);const g=new THREE.Group();g.add(b.done>=1?model(b.type,b.dmg||0):scaffold());
   if((b.dmg||0)>.3){const sc=new THREE.Mesh(scorchGeo,scorchMat);sc.rotation.x=-Math.PI/2;sc.position.y=.03;g.add(sc)}
-  g.position.set(cx(b.i),0,cz(b.j));b._m=g;scene.add(g);b._built=b.done>=1;b._dl=Math.floor((b.dmg||0)*3)}
+  g.add(contact(b.type=='farm'?2.9:2.4));g.position.set(cx(b.i),0,cz(b.j));b._m=g;scene.add(g);b._built=b.done>=1;b._dl=Math.floor((b.dmg||0)*3)}
 const SHIRTS={idle:'#8a8578',build:'#d08a2a',farm:'#5f8a3a',water:'#3a86a8',wood:'#a8432f',scrap:'#7a5a8a',craft:'#5a5f66',medic:'#e4e2d8',guard:'#2f4a6e'};
 function syncPerson(p){if(p._o)scene.remove(p._o);p._o=figure(SHIRTS[p.job],'#3a332b','#d29a72');p._shirt=p.job;p._o.visible=!p.away;p._o.position.set(p.x,0,p.z);p._t=rnd(0,6);p._cd=rnd(0,1)}
 let worldObjects=[];
@@ -405,10 +428,10 @@ function renderPanel(){
   }
   if(tab=='build'){const g=add('div','grid','');
     const mk=(html,ok,fn,id)=>{const b=document.createElement('button');b.className='item';b.innerHTML=html;b.disabled=!ok;b.onclick=fn;b.dataset.cost=id;g.appendChild(b)};
-    for(const[k,T]of Object.entries(TYPES))mk(`<b>${T.name}</b><small>${T.desc}</small><em>${costText(T.cost)}</em>`,can(T.cost),()=>{placing=k;showGhosts();renderPanel()},k);
+    for(const[k,T]of Object.entries(TYPES))mk(`<span class="ico">${ic(BIC[k])}</span><b>${T.name}</b><small>${T.desc}</small><em>${costText(T.cost)}</em>`,can(T.cost),()=>{placing=k;showGhosts();renderPanel()},k);
     if(S.size<SIZES.length-1)mk(`<b>Push the fence out</b><small>More land, more noise, bigger hordes</small><em>${costText(EXPAND[S.size])}</em>`,can(EXPAND[S.size]),expand,'expand')}
   if(tab=='people'){add('div','',`<div id="hint">${S.people.length} survivors · ${beds()} beds · ${S.people.length} food and water used each dawn</div>`);
-    for(const p of S.people){const row=add('div','person',`<div class="who"><b>${p.name}</b> <span class="st"></span><small>Good at: ${JOBS[p.skill].toLowerCase()}</small></div>`);row.dataset.n=p.name;
+    for(const p of S.people){const row=add('div','person',`<span class="av" style="--c:${SHIRTS[p.job]}">${p.name[0]}</span><div class="who"><b>${p.name}</b> <span class="st"></span><small>Good at: ${JOBS[p.skill].toLowerCase()}</small></div>`);row.dataset.n=p.name;
       const s=document.createElement('select');s.setAttribute('aria-label','Job for '+p.name);for(const[k,v]of Object.entries(JOBS))s.add(new Option(v,k,false,k==p.job));s.onchange=()=>{p.job=s.value;save()};row.appendChild(s)}
     liveStats()}
 }
