@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Last Fence: Settlement</title>
+<meta name="description" content="Last Fence Settlement is a 3D zombie apocalypse survival simulation. Grow a fenced camp, give survivors jobs, manage food and water, and hold off night attacks.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#8d774f;color:#f6ecd6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.card{background:#241a10ee;border:1px solid #ffffff26;border-radius:10px}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(6px + env(safe-area-inset-top)) 8px 0;display:flex;flex-direction:column;gap:5px;pointer-events:none;font-weight:800;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.chip{padding:3px 8px;font-size:13px;white-space:nowrap}
+.chip small{font-weight:600;opacity:.75;font-size:10px}
+.chip.low{background:#8d2015ee}
+#top button{pointer-events:auto;min-width:34px;padding:3px 8px;font-size:13px}
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#tabs{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
+#tabs button{padding:9px 14px;font-weight:900;font-size:14px;background:#5a4225;border:2px solid #b8925a;border-radius:10px}
+#tabs button.on{background:#ffc31f;color:#2b1c00}
+#panel{pointer-events:auto;width:min(620px,100%);max-height:38vh;overflow:auto;padding:8px;touch-action:pan-y}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.item{background:#3a2b19;border:2px solid #6e5836;border-radius:9px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.item b{font-size:13px}.item small{font-size:11px;color:#d3c19d;line-height:1.35}.item em{font-style:normal;font-size:11px;font-weight:800;color:#ffd23f}
+.item:disabled{opacity:.5}
+.person{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff1a;font-size:13px}
+.person .who{flex:1;min-width:0}.person small{display:block;font-size:11px;color:#d3c19d}
+.person select{background:#3a2b19;border:1px solid #b8925a;border-radius:7px;padding:5px}
+#hint{font-size:13px;font-weight:700;padding:6px 12px;text-align:center;max-width:560px}
+#log{position:fixed;left:8px;top:96px;width:min(300px,70vw);font-size:12px;line-height:1.4;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none;font-weight:700}
+#modal{position:fixed;inset:0;background:#0d0904cc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+#modal>div{max-width:440px;padding:20px;text-align:center}
+#modal h2{font-style:italic;font-weight:900;color:#ffc93a;font-size:28px;margin-bottom:8px}
+#modal p{font-size:14px;line-height:1.55;margin-bottom:14px;white-space:pre-line}
+#modal button{display:block;width:100%;margin-top:7px;padding:11px;border-radius:10px;background:#ffc31f;color:#2b1c00;font-weight:900}
+#modal button.alt{background:#4a371f;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Your settlement"></canvas>
+<div id="top"><div class="row" id="res"></div><div class="row" id="ctl"><div class="card chip" id="clock">Day 1</div><button class="card" id="bSpeed" aria-label="Game speed">1×</button><button class="card" id="bPause" aria-label="Pause">❚❚</button><button class="card" id="bNew" aria-label="Start a new settlement">↺</button></div></div>
+<div id="log" role="log"></div>
+<div id="bottom">
+  <div id="panel" class="card" hidden></div>
+  <div id="tabs"><button data-t="build">🔨 Build</button><button data-t="people">👥 People</button><button id="bNight">🌙 End day</button></div>
+</div>
+<div id="modal"><div class="card"><h2 id="mTitle"></h2><p id="mText">Loading…</p><div id="mBtns"></div></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,pickOne=a=>a[Math.random()*a.length|0];
+
+/* ---------- scene ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b99a68');
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,400);
+const hemi=new THREE.HemisphereLight('#fff1d6','#6b4f33',1.4);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#ffe6b8',2.5);sun.position.set(-20,36,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:110});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;scene.add(sun);
+const campGlow=new THREE.PointLight('#ff9a3c',0,26,1.3);campGlow.position.set(0,3,0);scene.add(campGlow);
+const loader=new THREE.TextureLoader();
+function tex(n,r,color=true){const t=loader.load('tex/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(r,r);t.anisotropy=4;if(color)t.colorSpace=THREE.SRGBColorSpace;return t}
+
+/* ---------- shapes ---------- */
+const col=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
+function paint(g,c){g=g.index?g.toNonIndexed():g;col.set(c);const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([col.r,col.g,col.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
+function place(g,x,y,z,rx=0,ry=0,rz=0){g.applyMatrix4(M.compose(V.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),ONE));return g}
+const box=(w,h,d,c,x,y,z,rx,ry,rz)=>place(paint(new THREE.BoxGeometry(w,h,d),c),x,y,z,rx,ry,rz);
+const cyl=(a,b,h,c,x,y,z,rx,ry,rz,s=9)=>place(paint(new THREE.CylinderGeometry(a,b,h,s),c),x,y,z,rx,ry,rz);
+const cap=(r,l,c,x,y,z,rx,ry,rz)=>place(paint(new THREE.CapsuleGeometry(r,l,2,7),c),x,y,z,rx,ry,rz);
+const ball=(r,c,x,y,z)=>place(paint(new THREE.IcosahedronGeometry(r,1),c),x,y,z);
+const woodT=tex('wood',1);
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
+const woodMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,map:woodT});
+function mesh(parts,m=mat){const x=new THREE.Mesh(mergeGeometries(parts),m);x.castShadow=x.receiveShadow=true;return x}
+
+/* ---------- ground ---------- */
+{const g=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({map:tex('sand',22),normalMap:tex('sand_n',22,false),color:'#eccf9c',roughness:1}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g)}
+const grassT=tex('grass',1);
+const yard=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:grassT,color:'#b7c088',roughness:1}));yard.rotation.x=-Math.PI/2;yard.position.y=.02;yard.receiveShadow=true;scene.add(yard);
+/* ruins and dead trees outside the wall */
+{const p=[];for(let i=0;i<70;i++){const a=rnd(0,7),d=rnd(27,55),x=Math.cos(a)*d,z=Math.sin(a)*d,k=Math.random();
+  if(k<.35){p.push(cyl(.15,.35,3,'#5b4a38',x,1.5,z),cyl(.05,.12,1.6,'#5b4a38',x+.5,2.6,z,0,0,-.9),cyl(.05,.1,1.3,'#5b4a38',x-.4,2.2,z,0,0,.9))}
+  else if(k<.6){const h=rnd(1,4);p.push(box(rnd(2,5),h,.5,'#8d8378',x,h/2,z),box(.5,h*.6,rnd(2,4),'#7d746a',x+1.5,h*.3,z+1.5),box(1,.4,1,'#6f675e',x-1,.2,z+1,0,rnd(0,3),0))}
+  else if(k<.75){const ry=rnd(0,3),c=pickOne(['#7a4a34','#566a78','#8a7a48']);p.push(box(3.4,.8,1.7,c,x,.7,z,0,ry,.08),box(1.8,.7,1.6,c,x,1.4,z,0,ry,.08))}
+  else p.push(ball(rnd(.3,1),'#8f8069',x,.2,z))}
+  scene.add(mesh(p))}
+
+/* ---------- people and zombies ---------- */
+const geoCache=new Map();
+function figure(shirt,pants,skin,zombie){
+  const key=shirt+pants+skin;let g=geoCache.get(key);
+  if(!g){const body=[cap(.2,.34,shirt,0,1.02,0),cap(.16,.1,pants,0,.72,0),ball(.18,skin,0,1.54,0),ball(.04,zombie?'#f5e27a':'#222222',.16,1.57,-.07),ball(.04,zombie?'#f5e27a':'#222222',.16,1.57,.07)];
+    if(zombie)body.push(cap(.055,.5,skin,.36,1.16,-.27,0,0,1.5),cap(.055,.5,skin,.34,1.05,.27,0,0,1.35),box(.12,.2,.2,'#6e1a12',.18,1,.06));
+    else body.push(ball(.19,'#3a2a1a',-.03,1.63,0),cap(.065,.5,shirt,0,1,-.29),cap(.065,.5,shirt,0,1,.29),box(.2,.36,.36,'#4a4434',-.22,1.08,0));
+    const leg=mergeGeometries([cap(.095,.24,pants,0,-.18,0),cap(.08,.22,pants,0,-.48,0),box(.3,.12,.17,'#2b221a',.05,-.66,0)]);
+    g={body:mergeGeometries(body),leg};geoCache.set(key,g)}
+  const o=new THREE.Group(),b=new THREE.Mesh(g.body,mat);b.castShadow=true;o.add(b);o.body=b;
+  o.legs=[-.13,.13].map(s=>{const l=new THREE.Mesh(g.leg,mat);l.position.set(0,.72,s);l.castShadow=true;o.add(l);return l});
+  o.scale.setScalar(1.15);scene.add(o);return o; // faces +x
+}
+function stride(o,t,a){o.legs[0].rotation.z=Math.sin(t)*.6*a;o.legs[1].rotation.z=-Math.sin(t)*.6*a}
+const face=(o,dx,dz)=>o.rotation.y=Math.atan2(-dz,dx);
+
+/* ---------- buildings ---------- */
+const CELL=3;
+const TYPES={
+  shack:{name:'Shack',desc:'Beds for 3 more people',cost:{wood:30,scrap:10},work:14,w:1},
+  farm:{name:'Farm plot',desc:'A farmer grows food',cost:{wood:15},work:8,job:'farm',w:1},
+  well:{name:'Water collector',desc:'A carrier gathers water',cost:{wood:15,scrap:10},work:10,job:'water',w:1},
+  lumber:{name:'Wood yard',desc:'A cutter brings in wood',cost:{wood:10},work:8,job:'wood',w:1},
+  scrap:{name:'Scrap yard',desc:'A picker salvages scrap',cost:{wood:20},work:10,job:'scrap',w:1},
+  bench:{name:'Workbench',desc:'Turns scrap into ammo',cost:{wood:25,scrap:15},work:14,job:'craft',w:1},
+  clinic:{name:'Clinic',desc:'A medic heals the hurt and makes medicine',cost:{wood:35,scrap:20},work:18,job:'medic',w:1},
+  tower:{name:'Watchtower',desc:'A guard here shoots further and safer',cost:{wood:35,scrap:25},work:18,job:'guard',w:1}
+};
+function model(type){
+  const p=[],w=woodMat;
+  if(type=='shack'){p.push(box(2.3,1.5,2,'#b28a60',0,.75,0),box(2.6,.14,1.35,'#8a5a3a',0,1.85,.55,.5),box(2.6,.14,1.35,'#8a5a3a',0,1.85,-.55,-.5),box(.55,1,.08,'#5a4030',-.4,.5,1.02),box(.5,.4,.08,'#cfe8ee',.6,.9,1.02))}
+  if(type=='farm'){p.push(box(2.6,.18,2.6,'#6b4a2e',0,.09,0));for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=-.9+i*.6,z=-.9+j*.6;p.push(ball(.22,'#5e9a3a',x,.34,z));if((i+j)%2)p.push(ball(.08,'#e0381f',x+.1,.45,z+.14))}}
+  if(type=='well'){p.push(cyl(.75,.7,1.1,'#7b8c94',0,.55,0),cyl(.66,.66,.06,'#2f9fc4',0,1.12,0));for(const s of[-1,1])p.push(box(.12,2.2,.12,'#94704a',s*1,1.1,0));p.push(box(2.6,.1,1.6,'#c2c6c4',0,2.25,0,.18))}
+  if(type=='lumber'){for(let i=0;i<3;i++)for(let j=0;j<3-i;j++)p.push(cyl(.25,.25,2,'#a47648',-.5+j*.5+i*.25,.25+i*.42,-.4,1.5708,0,0));p.push(cyl(.4,.45,.6,'#94704a',.8,.3,.8),box(.1,.7,.1,'#5a4030',.8,.9,.8,0,0,.5),box(.3,.2,.12,'#9aa0a4',1,1.2,.8,0,0,.5))}
+  if(type=='scrap'){for(let i=0;i<14;i++)p.push(box(rnd(.3,.9),rnd(.1,.4),rnd(.3,.9),pickOne(['#8a5a3a','#7b8c94','#9a6b45','#5f6a70','#a8552e']),rnd(-.8,.8),rnd(.15,.8),rnd(-.8,.8),rnd(-.5,.5),rnd(0,3),rnd(-.5,.5)));p.push(cyl(.45,.45,.25,'#222222',.7,.2,.7))}
+  if(type=='bench'){p.push(box(2,.14,.9,'#b08a60',0,.95,0),box(.3,.3,.3,'#6a7076',-.6,1.17,0),box(.5,.12,.2,'#d9a83c',.2,1.08,.1),box(.7,.5,.6,'#5a6b4a',.9,.25,.8),box(2.6,.1,2.2,'#7a6a52',0,2.3,0,.1));for(const a of[-.9,.9])for(const b of[-.4,.4])p.push(box(.12,.95,.12,'#7a5a38',a,.47,b));for(const a of[-1.15,1.15])p.push(box(.1,2.3,.1,'#7a5a38',a,1.15,-.9))}
+  if(type=='clinic'){p.push(box(2.4,1.2,2,'#d8d6c6',0,.6,0),cyl(1.15,1.15,2.4,'#e8e6d8',0,1.2,0,0,0,1.5708,3),box(.9,.1,.28,'#2f9e57',0,2.33,0),box(.28,.1,.9,'#2f9e57',0,2.33,0),box(.6,.9,.08,'#4a473c',0,.45,1.02))}
+  if(type=='tower'){for(const a of[-.8,.8])for(const b of[-.8,.8])p.push(box(.18,3.6,.18,'#8c6a46',a,1.8,b));p.push(box(2,.18,2,'#b08a60',0,2.7,0));for(const b of[-.95,.95])p.push(box(2,.12,.12,'#c49a6c',0,3.5,b),box(.12,.12,2,'#c49a6c',b,3.5,0));p.push(box(2.3,.12,2.3,'#7a5238',0,4.7,0,.08))}
+  return mesh(p,w);
+}
+const scaffold=()=>mesh([box(2.4,.12,2.4,'#8d7048',0,.06,0),...[-1,1].flatMap(a=>[-1,1].map(b=>box(.12,1.4,.12,'#c49a6c',a*1.1,.7,b*1.1))),box(2.3,.1,.1,'#c49a6c',0,1.3,1.1),box(2.3,.1,.1,'#c49a6c',0,1.3,-1.1)],woodMat);
+
+/* ---------- state ---------- */
+const NAMES=['Nimal','Ana','Marcus','Kei','Priya','Tomas','Ruwan','Lena','Omar','Ishani','Jonas','Mei','Dilan','Sofia','Arjun','Nadia','Felix','Tharu','Rosa','Kamal','Ivy','Sahan','Mira','Theo'];
+const SKILLS=['farm','water','wood','scrap','craft','medic','guard','build'];
+const JOBS={idle:'Resting',build:'Builder',farm:'Farmer',water:'Water carrier',wood:'Wood cutter',scrap:'Scrap picker',craft:'Ammo maker',medic:'Medic',guard:'Guard'};
+const RES={food:'🍅',water:'💧',wood:'🪵',scrap:'⚙️',ammo:'🔫',meds:'💊'};
+const DAY=70,NIGHT=40,SIZES=[[7,6],[9,8],[11,10],[13,12]],EXPAND=[{wood:80,scrap:40},{wood:160,scrap:100},{wood:280,scrap:200}];
+let S,paused=false,speed=1,zombies=[],shots=[],placing=null,tab=null,sel=null,logs=[],asking=false,clockT=0;
+const person=name=>({name,skill:pickOne(SKILLS),job:'idle',hp:100,morale:75,x:rnd(-2,2),z:rnd(-2,2)});
+function freshState(){
+  const names=[...NAMES].sort(()=>Math.random()-.5);
+  const people=names.slice(0,5).map(person);['farm','water','wood','build','guard'].forEach((j,i)=>{people[i].job=j;people[i].skill=j});
+  return{day:1,t:0,night:false,size:0,fence:300,res:{food:30,water:30,wood:60,scrap:30,ammo:100,meds:4},
+    buildings:[{type:'shack',i:-2,j:-2,done:1},{type:'shack',i:1,j:-2,done:1},{type:'farm',i:-2,j:1,done:1},{type:'well',i:1,j:1,done:1},{type:'lumber',i:3,j:0,done:1},{type:'scrap',i:-3,j:0,done:1}],people,dead:0,kills:0}
+}
+const half=()=>[SIZES[S.size][0]*CELL/2,SIZES[S.size][1]*CELL/2];
+const bounds=()=>{const[w,h]=SIZES[S.size];return[-(w>>1),-(h>>1),-(w>>1)+w-1,-(h>>1)+h-1]};
+const cx=i=>(i+(SIZES[S.size][0]%2?0:.5))*CELL;
+const cz=j=>(j+(SIZES[S.size][1]%2?0:.5))*CELL;
+const beds=()=>S.buildings.filter(b=>b.type=='shack'&&b.done>=1).length*3;
+const maxFence=()=>300+S.size*200;
+function say(t){logs.unshift(t);logs.length=Math.min(logs.length,4);$('log').innerHTML=logs.map((l,i)=>`<div style="opacity:${1-i*.22}">${l}</div>`).join('');clockT=8}
+const can=c=>Object.entries(c).every(([k,v])=>S.res[k]>=v),pay=c=>{for(const k in c)S.res[k]-=c[k]},costText=c=>Object.entries(c).map(([k,v])=>RES[k]+v).join('  ');
+
+/* ---------- save ---------- */
+const KEY='lastfence.settlement.v1';let saved=null;
+function save(){if(!S||S.night||!S.people.length)return;saved=JSON.parse(JSON.stringify(S,(k,v)=>k.startsWith('_')?undefined:v));try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
+
+/* ---------- world objects ---------- */
+let fenceGroup=null;
+function buildFence(){
+  if(fenceGroup){scene.remove(fenceGroup);fenceGroup.traverse(o=>o.geometry?.dispose())}
+  fenceGroup=new THREE.Group();scene.add(fenceGroup);
+  const[w,h]=half(),planks=[],ratio=S.fence/maxFence();let n=0;
+  const run=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az),k=Math.ceil(len/.55),ry=-Math.atan2(bz-az,bx-ax);
+    for(let i=0;i<k;i++){const x=ax+(bx-ax)*(i+.5)/k,z=az+(bz-az)*(i+.5)/k,q=Math.abs(Math.sin(++n*12.9898));
+      if(q>ratio+.3){if(q>.75)planks.push(box(.45,.12,2,'#9a7048',x+rnd(-1,1),.08,z+rnd(-1,1),0,rnd(0,3),0));continue}
+      planks.push(box(.46,1.9+q*.5,.2,q>.5?'#a87b4e':'#c0925f',x,.95+q*.25,z,0,ry,(q-.5)*.1))}
+    planks.push(box(len,.18,.3,'#6d5a40',(ax+bx)/2,1.2,(az+bz)/2,0,ry,0))};
+  run(-w,-h,w,-h);run(w,-h,w,h);run(-w,h,w,h);run(-w,-h,-w,h);
+  for(const a of[-w,w])for(const b of[-h,h])planks.push(cyl(.3,.35,3,'#7a5a38',a,1.5,b));
+  fenceGroup.add(mesh(planks,woodMat));fenceGroup.userData.ratio=ratio;
+  yard.scale.set(w*2,h*2,1);grassT.repeat.set(w/4,h/4);
+}
+const campfire=mesh([cyl(.55,.65,.25,'#5f584c',0,.12,0),cyl(.1,.1,.9,'#4a3018',0,.3,0,1.3,0,0),cyl(.1,.1,.9,'#4a3018',0,.3,0,1.3,2,0),cyl(.1,.1,.9,'#4a3018',0,.3,0,1.3,4,0)]);scene.add(campfire);
+const flame=mesh([cyl(0,.3,.9,'#ff9a1e',0,.75,0),cyl(0,.18,.6,'#ffe27a',.05,.65,.05)],new THREE.MeshBasicMaterial({vertexColors:true}));scene.add(flame);
+const ghost=new THREE.Mesh(new THREE.PlaneGeometry(CELL*.94,CELL*.94),new THREE.MeshBasicMaterial({color:'#7dff6a',transparent:true,opacity:.35,depthWrite:false}));ghost.rotation.x=-Math.PI/2;
+const ghosts=new THREE.Group();scene.add(ghosts);
+function showGhosts(){ghosts.clear();if(!placing)return;const[a,b,c,d]=bounds();
+  for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)if(free(i,j)){const g=ghost.clone();g.position.set(cx(i),.08,cz(j));ghosts.add(g)}}
+const at=(i,j)=>S.buildings.find(b=>b.i==i&&b.j==j);
+const free=(i,j)=>!at(i,j)&&!(Math.abs(cx(i))<2&&Math.abs(cz(j))<2);
+function syncBuilding(b){if(b._m)scene.remove(b._m);b._m=b.done>=1?model(b.type):scaffold();b._m.position.set(cx(b.i),0,cz(b.j));scene.add(b._m);b._built=b.done>=1}
+const SHIRTS={idle:'#8a8578',build:'#d08a2a',farm:'#5f8a3a',water:'#3a86a8',wood:'#a8432f',scrap:'#7a5a8a',craft:'#5a5f66',medic:'#e4e2d8',guard:'#2f4a6e'};
+function syncPerson(p){if(p._o)scene.remove(p._o);p._o=figure(SHIRTS[p.job],'#3a332b','#d29a72');p._shirt=p.job;p._o.position.set(p.x,0,p.z);p._t=rnd(0,6);p._cd=rnd(0,1)}
+let worldObjects=[];
+function rebuild(){
+  for(const o of worldObjects)scene.remove(o);worldObjects=[];
+  for(const z of zombies)scene.remove(z.o);zombies=[];
+  buildFence();for(const b of S.buildings){b._m=null;syncBuilding(b)}for(const p of S.people){p._o=null;syncPerson(p)}
+  showGhosts();
+}
+function wipe(){if(!S)return;for(const b of S.buildings)if(b._m)scene.remove(b._m);for(const p of S.people)if(p._o)scene.remove(p._o)}
+function kill(p,why){scene.remove(p._o);S.people.splice(S.people.indexOf(p),1);S.dead++;say(`☠️ ${p.name} ${why}`);for(const o of S.people)o.morale=Math.max(0,o.morale-12);renderPanel();
+  if(!S.people.length){try{localStorage.removeItem(KEY)}catch(e){}saved=null;ask('THE CAMP IS SILENT',`You lasted ${S.day} days and put down ${S.kills} of the dead.`,[['Start again',()=>start(freshState())]])}}
+
+/* ---------- work ---------- */
+function workerFor(b){return S.people.filter(p=>p.job==TYPES[b.type].job)}
+function targetFor(p){
+  if(p.job=='build'){const b=S.buildings.find(b=>b.done<1);if(b)return{x:cx(b.i)+1.3,z:cz(b.j)+1.3,b};
+    if(S.fence<maxFence()){const[w,h]=half();return{x:p.x>0?w-1:-w+1,z:clamp(p.z,-h+1,h-1),fix:true}}return null}
+  if(p.job=='guard'){const towers=S.buildings.filter(b=>b.type=='tower'&&b.done>=1),guards=S.people.filter(q=>q.job=='guard'),k=guards.indexOf(p);
+    if(towers[k])return{x:cx(towers[k].i),z:cz(towers[k].j),tower:true};
+    const[w,h]=half(),spots=[[0,h-1.2],[0,-h+1.2],[w-1.2,0],[-w+1.2,0],[w-2,h-2],[-w+2,-h+2]],s=spots[k%spots.length];return{x:s[0],z:s[1]}}
+  const list=S.buildings.filter(b=>b.done>=1&&TYPES[b.type].job==p.job);if(!list.length)return null;
+  const b=list[workerFor(list[0]).indexOf(p)%list.length];
+  return{x:cx(b.i)+(workerFor(b).indexOf(p)%2?-1.2:1.2),z:cz(b.j)+1.25,b,work:true};
+}
+const RATE={farm:['food',.13],water:['water',.16],wood:['wood',.17],scrap:['scrap',.16]};
+function produce(p,dt,t){
+  const k=(p.skill==p.job?1.6:1)*(p.hp<50?.5:1)*(.5+p.morale/150),r=S.res;
+  if(RATE[p.job]&&t?.work)r[RATE[p.job][0]]+=RATE[p.job][1]*k*dt*(t.b&&workerFor(t.b).length>2?.6:1);
+  if(p.job=='craft'&&t?.work&&r.scrap>0){const u=Math.min(r.scrap,.11*k*dt);r.scrap-=u;r.ammo+=u*6}
+  if(p.job=='medic'&&t?.work){const hurt=S.people.filter(q=>q.hp<100).sort((a,b)=>a.hp-b.hp)[0];
+    if(hurt&&r.meds>0){hurt.hp=Math.min(100,hurt.hp+4*k*dt);r.meds=Math.max(0,r.meds-.02*dt)}else r.meds+=.025*k*dt}
+  if(p.job=='build'&&t){if(t.b&&t.b.done<1){t.b.done=Math.min(1,t.b.done+dt*k/TYPES[t.b.type].work);if(t.b.done>=1){syncBuilding(t.b);say(`🔨 ${TYPES[t.b.type].name} finished`);save()}}
+    else if(t.fix&&r.wood>0){const u=Math.min(maxFence()-S.fence,9*k*dt);S.fence+=u;r.wood=Math.max(0,r.wood-u*.08)}}
+}
+
+/* ---------- night ---------- */
+function horde(){const d=S.day,noise=S.buildings.length*.25+S.size*3;return d==1?5:Math.round((2+d*1.8+noise)*(d%7==0?1.7:1))}
+let queue=0,spawnT=0,side=0;
+function nightfall(){
+  S.night=true;S.t=0;queue=horde();side=Math.random()*4|0;spawnT=2;
+  say(S.day%7==0?'🌕 A great horde is coming tonight':`🌙 Night ${S.day}. They come from the ${['north','east','south','west'][side]}`);
+}
+function spawn(){
+  const[w,h]=half(),s=Math.random()<.75?side:Math.random()*4|0,u=rnd(-1,1);
+  const x=s==1?w+14:s==3?-w-14:u*w,z=s==0?-h-14:s==2?h+14:u*h;
+  const big=S.day>=5&&Math.random()<.08;
+  const o=figure(pickOne(['#77706a','#6a5a5a','#5a6468']),'#45413a',big?'#8a7a9a':'#8fa57d',true);o.scale.setScalar(big?1.7:1.1);o.position.set(x,0,z);
+  zombies.push({o,x,z,hp:(big?110:30)*(1+S.day*.05),speed:rnd(.9,1.6)*(big?.8:1),dmg:big?4:1.3,t:rnd(0,6),in:false});
+}
+function dawn(){
+  for(const z of zombies)scene.remove(z.o);zombies=[];
+  S.night=false;S.t=0;S.day++;
+  const r=S.res,n=S.people.length,fed=Math.min(1,r.food/n),wet=Math.min(1,r.water/n);
+  r.food=Math.max(0,r.food-n);r.water=Math.max(0,r.water-n);
+  const crowded=n>beds();
+  for(const p of[...S.people]){
+    p.hp=clamp(p.hp+(fed==1&&wet==1?10:-(1-fed)*22-(1-wet)*30),0,100);
+    p.morale=clamp(p.morale+(fed==1&&wet==1?6:-18)-(crowded?8:0),0,100);
+    if(p.hp<=0)kill(p,wet<1?'died of thirst':'starved');
+    else if(p.morale<10&&S.people.length>1){say(`🚶 ${p.name} left in the night`);scene.remove(p._o);S.people.splice(S.people.indexOf(p),1)}
+  }
+  if(!S.people.length)return;
+  if(fed<1)say('⚠️ Not enough food');if(wet<1)say('⚠️ Not enough water');if(crowded)say('⚠️ Not enough beds');
+  renderPanel();save();event();
+}
+function newcomer(){const used=S.people.map(p=>p.name),name=pickOne(NAMES.filter(x=>!used.includes(x)))||'Stranger',p=person(name);const[,h]=half();p.x=0;p.z=h-1;return p}
+function event(){
+  const d=S.day,r=S.res,k=Math.random();
+  if(d==2||(k<.34&&S.people.length<20)){const p=newcomer(),sick=Math.random()<.2;
+    ask('SOMEONE AT THE GATE',`${p.name} asks to come in. Good at: ${JOBS[p.skill].toLowerCase()}.${sick?'\nThey are coughing badly.':''}\nBeds: ${S.people.length} of ${beds()} used.`,
+      [['Let them in',()=>{S.people.push(p);syncPerson(p);say(`👋 ${p.name} joined`);if(sick&&r.meds<2){const v=pickOne(S.people);v.hp=Math.max(20,v.hp-40);say(`🤒 ${v.name} caught something`)}else if(sick){r.meds-=2;say('💊 Used 2 medicine on the newcomer')}renderPanel();save()}],
+       ['Turn them away',()=>{for(const q of S.people)q.morale=Math.max(0,q.morale-5);save()}]])}
+  else if(k<.5){ask('A TRADER PASSES',`He has food and medicine, and wants scrap.`,[[`Give 20 scrap for 18 food`,()=>{if(r.scrap>=20){r.scrap-=20;r.food+=18}else say('Not enough scrap');save()}],[`Give 25 scrap for 4 medicine`,()=>{if(r.scrap>=25){r.scrap-=25;r.meds+=4}else say('Not enough scrap');save()}],['Send him on',()=>{}]])}
+  else if(k<.62){r.water+=20;say('🌧 Rain overnight: +20 water')}
+  else if(k<.72){const lost=Math.floor(r.food*.25);r.food-=lost;say(`🐀 Rats spoiled ${lost} food`)}
+  else if(k<.84){ask('SMOKE IN THE DISTANCE','A crashed truck may still hold supplies. Sending someone is risky.',[['Send one person',()=>{const p=pickOne(S.people);if(Math.random()<.7){r.food+=15;r.scrap+=20;r.ammo+=25;say(`🎒 ${p.name} came back loaded`)}else{p.hp-=55;say(`🩸 ${p.name} was bitten and barely made it back`);if(p.hp<=0)kill(p,'never came back')}save()}],['Stay inside',()=>{}]])}
+}
+
+/* ---------- simulation ---------- */
+const tracerGeo=new THREE.BufferGeometry();tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(40*6),3));
+const tracers=new THREE.LineSegments(tracerGeo,new THREE.LineBasicMaterial({color:'#ffd27a'}));tracers.frustumCulled=false;scene.add(tracers);
+function walkTo(o,pos,x,z,sp,dt){const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz);if(d<.15)return true;const s=Math.min(d,sp*dt);pos.x+=dx/d*s;pos.z+=dz/d*s;face(o,dx,dz);return false}
+function step(dt){
+  S.t+=dt;
+  const[w,h]=half();
+  if(!S.night&&S.t>=DAY)nightfall();
+  if(S.night){
+    spawnT-=dt;if(spawnT<=0&&queue>0){spawn();queue--;spawnT=Math.min(1.4,26/horde())}
+    if((!queue&&!zombies.length)||S.t>NIGHT*2.5){say(S.fence>0?'🌅 You made it to morning':'🌅 Morning, at last');dawn();return}
+  }
+  for(const p of[...S.people]){
+    if(p._shirt!=p.job){syncPerson(p)}
+    let t=targetFor(p),moving=false,safe=false;
+    if(S.night&&p.job!='guard'){t={x:Math.cos(S.people.indexOf(p)*2.4)*1.7,z:Math.sin(S.people.indexOf(p)*2.4)*1.7};safe=true}
+    // guards without a tower run to whichever side is under attack
+    if(S.night&&p.job=='guard'&&!t?.tower&&zombies.length){let z=null,bd=1e9;for(const q of zombies){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;z=q}}if(bd>7)t={x:clamp(z.x,-w+1,w-1),z:clamp(z.z,-h+1,h-1)}}
+    if(!t)t={x:Math.cos(S.people.indexOf(p)*2.4)*1.9,z:Math.sin(S.people.indexOf(p)*2.4)*1.9};
+    const there=walkTo(p._o,p,t.x,t.z,3.2,dt);moving=!there;
+    p._o.position.set(p.x,there&&t.tower?2.45:0,p.z);p._t+=dt*9;stride(p._o,p._t,moving?1:0);
+    p._o.body.position.y=there&&!safe&&p.job!='guard'&&p.job!='idle'?Math.abs(Math.sin(p._t*.6))*-.14:0;
+    if(there&&!safe)produce(p,dt,t);
+    // anyone fights a zombie that gets close inside the wall
+    if(S.night&&p.job!='guard'){const z=zombies.find(z=>z.in&&Math.hypot(z.x-p.x,z.z-p.z)<1.6);if(z){z.hp-=9*dt;face(p._o,z.x-p.x,z.z-p.z)}}
+    if(p.job=='guard'&&S.night){p._cd-=dt;
+      const range=there&&t.tower?17:11;let best=null,bd=range;for(const z of zombies){const d=Math.hypot(z.x-p.x,z.z-p.z);if(d<bd){bd=d;best=z}}
+      if(best){face(p._o,best.x-p.x,best.z-p.z);
+        if(p._cd<=0){const armed=S.res.ammo>=1;
+          if(armed){S.res.ammo--;p._cd=p.skill=='guard'?.6:.85;best.hp-=21;shots.push({a:[p.x,p._o.position.y+1.4,p.z],b:[best.x,1.2,best.z],t:.08})}
+          else if(bd<3.5){p._cd=1.4;best.hp-=10}}}}
+  }
+  let atFence=0;
+  for(let i=zombies.length;i--;){const z=zombies[i];
+    if(z.hp<=0){scene.remove(z.o);zombies.splice(i,1);S.kills++;if(Math.random()<.4)S.res.scrap+=1;continue}
+    const out=Math.abs(z.x)>w+.6||Math.abs(z.z)>h+.6;let tx=0,tz=0,attack=false;
+    if(!z.in&&S.fence>0){tx=clamp(z.x,-w,w);tz=clamp(z.z,-h,h);if(!out){attack=true;atFence++;S.fence=Math.max(0,S.fence-z.dmg*dt*(atFence>14?.3:1));if(S.fence<=0)say('💥 The fence is down!')}}
+    else{z.in=true;let v=null,bd=1e9;for(const p of S.people){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd){bd=d;v=p}}
+      if(v){tx=v.x;tz=v.z;if(bd<1){attack=true;v.hp-=z.dmg*dt*3;if(v.hp<=0)kill(v,'was taken by the horde')}}}
+    if(!attack)walkTo(z.o,z,tx,tz,z.speed,dt);else face(z.o,tx-z.x,tz-z.z);
+    z.t+=dt*z.speed*4;stride(z.o,z.t,attack?0:.8);
+    z.o.position.set(z.x,0,z.z);z.o.body.rotation.z=attack?-Math.abs(Math.sin(z.t*1.6))*.25:-.12+Math.sin(z.t)*.06;
+  }
+}
+
+/* ---------- camera ---------- */
+let W=0,H=0,zoom=1;const look=new THREE.Vector3(),AZ=.6,EL=.82;
+function view(){
+  W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);
+  const asp=W/H,[hw,hh]=S?half():[11,9],need=(hw+hh)*1.55,vw=Math.max(need,need*.66*asp)/zoom;
+  camera.left=-vw/2;camera.right=vw/2;camera.top=vw/asp/2;camera.bottom=-vw/asp/2;camera.updateProjectionMatrix();
+  camera.position.set(Math.sin(AZ)*Math.cos(EL),Math.sin(EL),Math.cos(AZ)*Math.cos(EL)).multiplyScalar(120).add(look);camera.lookAt(look);camera.updateMatrixWorld();
+}
+addEventListener('resize',view);
+const SKY={day:['#c3a673','#fff1d6','#ffe6b8',2.5,1.35],dusk:['#a8684a','#ffb48a','#ff8a3d',2.3,1],night:['#1b2540','#8aa0dc','#b4caff',1.3,1.2]};
+const tmp=new THREE.Color();
+function sky(dt){
+  const s=SKY[S.night?'night':S.t>DAY*.75?'dusk':'day'],k=1-Math.exp(-dt*1.2);
+  scene.background.lerp(tmp.set(s[0]),k);hemi.color.lerp(tmp.set(s[1]),k);sun.color.lerp(tmp.set(s[2]),k);sun.intensity+=(s[3]-sun.intensity)*k;hemi.intensity+=(s[4]-hemi.intensity)*k;
+  campGlow.intensity+=((S.night?26:S.t>DAY*.75?10:2)-campGlow.intensity)*k;
+}
+
+/* ---------- interface ---------- */
+function renderPanel(){
+  const el=$('panel');for(const b of document.querySelectorAll('#tabs button[data-t]'))b.classList.toggle('on',b.dataset.t==tab);
+  el.hidden=!tab&&!placing&&!sel;if(el.hidden||!S)return;el.innerHTML='';
+  const add=(tag,cls,html,on)=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;if(on)e.onclick=on;el.appendChild(e);return e};
+  if(placing){add('div','',`<div id="hint">Tap a green square to place the ${TYPES[placing].name.toLowerCase()}</div>`);add('button','item','<b>Cancel</b>',()=>{placing=null;showGhosts();renderPanel()});return}
+  if(sel){const T=TYPES[sel.type];add('div','',`<div id="hint">${T.name}${sel.done<1?` · ${Math.round(sel.done*100)}% built`:''}<br><small>${T.desc}</small></div>`);
+    const g=add('div','grid','');for(const[label,fn]of[['Take it down (half the materials back)',()=>{scene.remove(sel._m);S.buildings.splice(S.buildings.indexOf(sel),1);for(const k in T.cost)S.res[k]+=Math.floor(T.cost[k]/2);sel=null;save();renderPanel()}],['Close',()=>{sel=null;renderPanel()}]]){const b=document.createElement('button');b.className='item';b.innerHTML=`<b>${label}</b>`;b.onclick=fn;g.appendChild(b)}return}
+  if(tab=='build'){const g=add('div','grid','');
+    const mk=(html,ok,fn,id)=>{const b=document.createElement('button');b.className='item';b.innerHTML=html;b.disabled=!ok;b.onclick=fn;b.dataset.cost=id;g.appendChild(b)};
+    for(const[k,T]of Object.entries(TYPES))mk(`<b>${T.name}</b><small>${T.desc}</small><em>${costText(T.cost)}</em>`,can(T.cost),()=>{placing=k;showGhosts();renderPanel()},k);
+    if(S.size<SIZES.length-1)mk(`<b>Push the fence out</b><small>More land, more noise, bigger hordes</small><em>${costText(EXPAND[S.size])}</em>`,can(EXPAND[S.size]),expand,'expand')}
+  if(tab=='people'){add('div','',`<div id="hint">${S.people.length} survivors · ${beds()} beds · ${S.people.length} food and water used each dawn</div>`);
+    for(const p of S.people){const row=add('div','person',`<div class="who"><b>${p.name}</b> <span class="st"></span><small>Good at: ${JOBS[p.skill].toLowerCase()}</small></div>`);row.dataset.n=p.name;
+      const s=document.createElement('select');s.setAttribute('aria-label','Job for '+p.name);for(const[k,v]of Object.entries(JOBS))s.add(new Option(v,k,false,k==p.job));s.onchange=()=>{p.job=s.value;save()};row.appendChild(s)}
+    liveStats()}
+}
+function liveStats(){if(tab!='people')return;for(const r of document.querySelectorAll('.person')){const p=S.people.find(q=>q.name==r.dataset.n);if(p)r.querySelector('.st').textContent=`❤️ ${Math.round(p.hp)}  🙂 ${Math.round(p.morale)}`}}
+function expand(){
+  if(S.size>=SIZES.length-1||!can(EXPAND[S.size]))return;pay(EXPAND[S.size]);
+  const old=S.buildings.map(b=>[cx(b.i),cz(b.j)]);S.size++;
+  // keep buildings on the nearest cell of the new grid
+  S.buildings.forEach((b,k)=>{b.i=Math.round(old[k][0]/CELL-(SIZES[S.size][0]%2?0:.5));b.j=Math.round(old[k][1]/CELL-(SIZES[S.size][1]%2?0:.5));b._m.position.set(cx(b.i),0,cz(b.j))});
+  S.fence=maxFence();buildFence();view();say('🚧 The camp has grown');save();renderPanel();
+}
+function hud(){
+  if(!S)return;const n=S.people.length;
+  $('res').innerHTML=Object.entries(RES).map(([k,i])=>`<div class="card chip ${(k=='food'||k=='water')&&S.res[k]<n||k=='ammo'&&S.res[k]<10?'low':''}">${i} ${Math.floor(S.res[k])} <small>${k}</small></div>`).join('')+`<div class="card chip ${S.fence<maxFence()*.35?'low':''}">🚧 ${Math.round(S.fence/maxFence()*100)}% <small>fence</small></div><div class="card chip">👥 ${n}/${beds()}</div>`;
+  $('clock').textContent=S.night?`Night ${S.day} · ${queue+zombies.length} outside`:`Day ${S.day} · dark in ${Math.max(0,Math.ceil(DAY-S.t))}s`;
+  $('bNight').hidden=S.night;
+  for(const b of document.querySelectorAll('#panel .item[data-cost]')){const c=b.dataset.cost=='expand'?EXPAND[S.size]:TYPES[b.dataset.cost]?.cost;if(c)b.disabled=!can(c)}
+  liveStats();
+}
+function ask(title,text,choices){
+  asking=true;$('mTitle').textContent=title;$('mText').textContent=text;$('mBtns').innerHTML='';
+  choices.forEach(([label,fn],i)=>{const b=document.createElement('button');b.textContent=label;if(i)b.className='alt';b.onclick=()=>{asking=false;$('modal').style.display='none';fn();hud()};$('mBtns').appendChild(b)});
+  $('modal').style.display='flex';
+}
+for(const b of document.querySelectorAll('#tabs button[data-t]'))b.onclick=()=>{tab=tab==b.dataset.t&&!placing&&!sel?null:b.dataset.t;placing=null;sel=null;showGhosts();renderPanel()};
+$('bNight').onclick=()=>{if(!S.night&&!asking){S.t=DAY;tab=null;placing=null;sel=null;showGhosts();renderPanel()}};
+$('bSpeed').onclick=()=>{speed=speed==1?2:speed==2?4:1;$('bSpeed').textContent=speed+'×'};
+$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'▶':'❚❚'};
+$('bNew').onclick=()=>{if(!asking)ask('START OVER?','Your current settlement will be lost.',[['Keep my camp',()=>{}],['Start a new one',()=>start(freshState())]])};
+
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),ndc=new THREE.Vector2();
+function tap(x,y){
+  ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,camera);
+  const[a,b,c,d]=bounds();
+  if(placing){if(!ray.ray.intersectPlane(plane,hit))return;let best=null,bd=CELL*.8;for(let i=a;i<=c;i++)for(let j=b;j<=d;j++){const q=Math.hypot(cx(i)-hit.x,cz(j)-hit.z);if(q<bd&&free(i,j)){bd=q;best=[i,j]}}
+    if(best&&can(TYPES[placing].cost)){pay(TYPES[placing].cost);const n={type:placing,i:best[0],j:best[1],done:0};S.buildings.push(n);syncBuilding(n);
+      if(!S.people.some(p=>p.job=='build'))say('Give someone the builder job in People');placing=null;showGhosts();save();renderPanel()}return}
+  const found=ray.intersectObjects(S.buildings.map(b=>b._m))[0];sel=found?S.buildings.find(b=>b._m==found.object):null;if(sel)tab=null;renderPanel();
+}
+const gl=$('gl'),pointers=new Map();let drag=null,pinch=0;
+function setZoom(z){zoom=clamp(z,.8,3);view()}
+gl.addEventListener('pointerdown',e=>{gl.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size==1)drag={x:e.clientX,y:e.clientY,moved:false};else{drag=null;pinch=0}});
+gl.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;const[ox,oy]=p;p[0]=e.clientX;p[1]=e.clientY;
+  if(pointers.size==2){const[m,n]=[...pointers.values()],d=Math.hypot(m[0]-n[0],m[1]-n[1]);if(pinch)setZoom(zoom*d/pinch);pinch=d;return}
+  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10)){drag.moved=true;const k=(camera.right-camera.left)/W,dx=(e.clientX-ox)*k,dy=(e.clientY-oy)*k/Math.sin(EL);
+    look.x=clamp(look.x-dx*Math.cos(AZ)-dy*Math.sin(AZ),-24,24);look.z=clamp(look.z+dx*Math.sin(AZ)-dy*Math.cos(AZ),-24,24);view()}});
+const up=e=>{if(!pointers.delete(e.pointerId))return;if(drag&&!drag.moved&&e.type=='pointerup'&&!asking)tap(e.clientX,e.clientY);drag=null};
+gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up);
+gl.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0015))},{passive:false});
+
+/* ---------- loop ---------- */
+function draw(dt){
+  if(Math.abs(fenceGroup.userData.ratio-S.fence/maxFence())>.04)buildFence();
+  const f=.85+rnd(0,.3);flame.scale.set(1,f,1);
+  const a=tracerGeo.attributes.position.array;a.fill(0);
+  for(let i=shots.length;i--;){const s=shots[i];if((s.t-=dt)<=0)shots.splice(i,1)}
+  shots.slice(0,40).forEach((s,i)=>a.set([...s.a,...s.b],i*6));tracerGeo.attributes.position.needsUpdate=true;
+  sky(dt);renderer.render(scene,camera);
+}
+let last=performance.now(),hudT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused&&!asking)for(let i=0;i<speed&&!asking;i++)step(dt);
+  draw(dt);if((hudT-=dt)<=0){hudT=.25;hud();if(clockT>0&&(clockT-=.25)<=0){logs=[];$('log').innerHTML=''}}
+  requestAnimationFrame(frame);
+}
+function start(state){
+  wipe();S=state;look.set(0,0,0);zoom=1;tab=null;placing=null;sel=null;queue=0;shots=[];logs=[];asking=false;$('modal').style.display='none';
+  rebuild();view();renderPanel();hud();$('log').innerHTML='';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(!paused)$('bPause').click()}});
+function boot(hot){
+  if(hot&&hot.saved)saved=hot.saved;else try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.people?.length)saved=s}catch(e){}
+  const had=!!saved;start(had?JSON.parse(JSON.stringify(saved)):freshState());
+  ask('LAST FENCE: SETTLEMENT',had?`Your camp is waiting on day ${S.day}.`:'Five of you, a fence and not much else.\nGive people jobs, build what you need, and be ready when it gets dark. Everyone eats and drinks at dawn.',
+    had?[['Continue',()=>{}],['New settlement',()=>start(freshState())]]:[['Begin',()=>{tab='people';renderPanel()}]]);
+  requestAnimationFrame(t=>{last=t;frame(t)});
+}
+window.claude?.hot?.snapshot(()=>({saved}));
+window.__s={get S(){return S},get zombies(){return zombies},step,draw,hud,start,freshState,expand,ask,TYPES,get asking(){return asking},stop(){window.requestAnimationFrame=()=>0},
+  answer(i=0){$('mBtns').children[i]?.click()},tab(t){tab=t;renderPanel()},build(type){const[a,b,c,d]=bounds();if(!can(TYPES[type].cost))return false;for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)if(free(i,j)){pay(TYPES[type].cost);const n={type,i,j,done:0};S.buildings.push(n);syncBuilding(n);return true}return false},zoom:setZoom};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
