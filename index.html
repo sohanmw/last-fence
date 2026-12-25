@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Last Fence</title>
+<meta name="description" content="Last Fence is a 3D zombie base defence game. You hold a fortified farm against waves of zombies and giant brutes by buying turrets, tower sharpshooters, soldiers, crops and wall upgrades, and by calling air strikes. Tower defence, horde survival strategy.">
+<meta name="theme-color" content="#1a1209">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="gl" aria-label="Battlefield"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="top">
+  <div id="wallbox" class="chip"><div><span id="waveTxt">Wave 1</span> · <span id="leftTxt">ready</span></div><div id="wallbar"><div id="wallfill"></div></div></div>
+  <div id="right">
+    <div class="chip" style="color:#ffd23f">🪙 <span id="coinTxt">0</span></div>
+    <div class="chip">☠ <span id="killTxt">0</span></div>
+    <button id="bHome" aria-label="Reset zoom" hidden>⤢</button>
+    <button id="bSpeed" aria-label="Game speed">1×</button>
+    <button id="bPause" aria-label="Pause">❚❚</button>
+    <button id="bSound" aria-label="Sound">🔊</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="bottom">
+  <div id="actions">
+    <button class="act" id="bStrike"><i></i><span>💥 Air strike</span></button>
+    <button id="bWave">Start wave ▶</button>
+    <button class="act rally" id="bRally"><i></i><span>📣 Rally</span></button>
+  </div>
+  <div id="shop"></div>
+</div>
+
+<div id="screen">
+  <h1 id="sTitle">LAST FENCE</h1>
+  <h2 id="sSub">HOLD THE FARM</h2>
+  <p id="sText">Loading the farm…</p>
+  <div><button id="sGo" hidden>Play</button><button id="sNew" class="alt" hidden>New game</button></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/boot.js"></script>
+</body>
+</html>
