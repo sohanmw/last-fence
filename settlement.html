@@ -8,6 +8,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#8d774f;color:#f6ecd6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42))}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,select{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
@@ -42,6 +43,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offs
 </style>
 </head>
 <body>
+<div id="vig"></div>
 <canvas id="gl" aria-label="Your settlement"></canvas>
 <div id="top"><div class="row" id="res"></div><div class="row" id="ctl"><div class="card chip" id="clock">Day 1</div><button class="card" id="bSpeed" aria-label="Game speed">1×</button><button class="card" id="bPause" aria-label="Pause"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button class="card" id="bNew" aria-label="Start a new settlement"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M5 12a7 7 0 1 0 2.5-5.4"/><path fill="currentColor" d="M3 3l8 1.5-6 6z"/></svg></button></div></div>
 <div id="log" role="log"></div>
@@ -64,7 +66,7 @@ const ic=n=>`<svg class="vi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}<
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b99a68');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b99a68');scene.fog=new THREE.Fog('#b99a68',108,152);
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,400);
 const hemi=new THREE.HemisphereLight('#fff1d6','#6b4f33',1.4);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffe6b8',2.5);sun.position.set(-20,36,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -126,7 +128,7 @@ const TYPES={
   clinic:{name:'Clinic',desc:'A medic heals the hurt and makes medicine',cost:{wood:35,scrap:20},work:18,job:'medic',w:1},
   tower:{name:'Watchtower',desc:'A guard here shoots further and safer',cost:{wood:35,scrap:25},work:18,job:'guard',w:1}
 };
-function model(type){
+function model(type,dmg=0){
   const p=[],w=woodMat;
   if(type=='shack'){p.push(box(2.3,1.5,2,'#b28a60',0,.75,0),box(2.6,.14,1.35,'#8a5a3a',0,1.85,.55,.5),box(2.6,.14,1.35,'#8a5a3a',0,1.85,-.55,-.5),box(.55,1,.08,'#5a4030',-.4,.5,1.02),box(.5,.4,.08,'#cfe8ee',.6,.9,1.02))}
   if(type=='farm'){p.push(box(2.6,.18,2.6,'#6b4a2e',0,.09,0));for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=-.9+i*.6,z=-.9+j*.6;p.push(ball(.22,'#5e9a3a',x,.34,z));if((i+j)%2)p.push(ball(.08,'#e0381f',x+.1,.45,z+.14))}}
@@ -136,6 +138,7 @@ function model(type){
   if(type=='bench'){p.push(box(2,.14,.9,'#b08a60',0,.95,0),box(.3,.3,.3,'#6a7076',-.6,1.17,0),box(.5,.12,.2,'#d9a83c',.2,1.08,.1),box(.7,.5,.6,'#5a6b4a',.9,.25,.8),box(2.6,.1,2.2,'#7a6a52',0,2.3,0,.1));for(const a of[-.9,.9])for(const b of[-.4,.4])p.push(box(.12,.95,.12,'#7a5a38',a,.47,b));for(const a of[-1.15,1.15])p.push(box(.1,2.3,.1,'#7a5a38',a,1.15,-.9))}
   if(type=='clinic'){p.push(box(2.4,1.2,2,'#d8d6c6',0,.6,0),cyl(1.15,1.15,2.4,'#e8e6d8',0,1.2,0,0,0,1.5708,3),box(.9,.1,.28,'#2f9e57',0,2.33,0),box(.28,.1,.9,'#2f9e57',0,2.33,0),box(.6,.9,.08,'#4a473c',0,.45,1.02))}
   if(type=='tower'){for(const a of[-.8,.8])for(const b of[-.8,.8])p.push(box(.18,3.6,.18,'#8c6a46',a,1.8,b));p.push(box(2,.18,2,'#b08a60',0,2.7,0));for(const b of[-.95,.95])p.push(box(2,.12,.12,'#c49a6c',0,3.5,b),box(.12,.12,2,'#c49a6c',b,3.5,0));p.push(box(2.3,.12,2.3,'#7a5238',0,4.7,0,.08))}
+  if(dmg>.3)p.push(box(1,.8,.1,'#4a2f18',-.45,.95,1.06),box(1,.8,.1,'#4a2f18',.55,.9,-1.06));
   return mesh(p,w);
 }
 const scaffold=()=>mesh([box(2.4,.12,2.4,'#8d7048',0,.06,0),...[-1,1].flatMap(a=>[-1,1].map(b=>box(.12,1.4,.12,'#c49a6c',a*1.1,.7,b*1.1))),box(2.3,.1,.1,'#c49a6c',0,1.3,1.1),box(2.3,.1,.1,'#c49a6c',0,1.3,-1.1)],woodMat);
@@ -199,7 +202,10 @@ function showGhosts(){ghosts.clear();if(!placing)return;const[a,b,c,d]=bounds();
   for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)if(free(i,j)){const g=ghost.clone();g.position.set(cx(i),.08,cz(j));ghosts.add(g)}}
 const at=(i,j)=>S.buildings.find(b=>b.i==i&&b.j==j);
 const free=(i,j)=>!at(i,j)&&!(Math.abs(cx(i))<2&&Math.abs(cz(j))<2);
-function syncBuilding(b){if(b._m)scene.remove(b._m);b._m=b.done>=1?model(b.type):scaffold();b._m.position.set(cx(b.i),0,cz(b.j));scene.add(b._m);b._built=b.done>=1}
+const scorchGeo=new THREE.PlaneGeometry(2.8,2.8),scorchMat=new THREE.MeshBasicMaterial({color:'#120c06',transparent:true,opacity:.75,depthWrite:false});
+function syncBuilding(b){if(b._m)scene.remove(b._m);const g=new THREE.Group();g.add(b.done>=1?model(b.type,b.dmg||0):scaffold());
+  if((b.dmg||0)>.3){const sc=new THREE.Mesh(scorchGeo,scorchMat);sc.rotation.x=-Math.PI/2;sc.position.y=.03;g.add(sc)}
+  g.position.set(cx(b.i),0,cz(b.j));b._m=g;scene.add(g);b._built=b.done>=1;b._dl=Math.floor((b.dmg||0)*3)}
 const SHIRTS={idle:'#8a8578',build:'#d08a2a',farm:'#5f8a3a',water:'#3a86a8',wood:'#a8432f',scrap:'#7a5a8a',craft:'#5a5f66',medic:'#e4e2d8',guard:'#2f4a6e'};
 function syncPerson(p){if(p._o)scene.remove(p._o);p._o=figure(SHIRTS[p.job],'#3a332b','#d29a72');p._shirt=p.job;p._o.visible=!p.away;p._o.position.set(p.x,0,p.z);p._t=rnd(0,6);p._cd=rnd(0,1)}
 let worldObjects=[];
@@ -217,6 +223,7 @@ function kill(p,why){scene.remove(p._o);S.people.splice(S.people.indexOf(p),1);S
 function workerFor(b){return S.people.filter(p=>p.job==TYPES[b.type].job)}
 function targetFor(p){
   if(p.job=='build'){const b=S.buildings.find(b=>b.done<1);if(b)return{x:cx(b.i)+1.3,z:cz(b.j)+1.3,b};
+      const dm=S.buildings.find(b=>b.done>=1&&(b.dmg||0)>0);if(dm)return{x:cx(dm.i)+1.3,z:cz(dm.j)+1.3,b:dm,repair:true};
     if(S.fence<maxFence()){const[w,h]=half();return{x:p.x>0?w-1:-w+1,z:clamp(p.z,-h+1,h-1),fix:true}}return null}
   if(p.job=='guard'){const towers=S.buildings.filter(b=>b.type=='tower'&&b.done>=1),guards=S.people.filter(q=>q.job=='guard'),k=guards.indexOf(p);
     if(towers[k])return{x:cx(towers[k].i),z:cz(towers[k].j),tower:true};
@@ -227,12 +234,14 @@ function targetFor(p){
 }
 const RATE={farm:['food',.13],water:['water',.16],wood:['wood',.17],scrap:['scrap',.16]};
 function produce(p,dt,t){
+  if(p.job=='craft'&&t?.work&&Math.random()<dt*8)puff(p.x,1.6,p.z,'#ffd23f',.04,1.6,.35);
   const k=(p.skill==p.job?1.6:1)*(p.hp<50?.5:1)*(.5+p.morale/150),r=S.res;
   if(RATE[p.job]&&t?.work)r[RATE[p.job][0]]+=RATE[p.job][1]*k*dt*(t.b&&workerFor(t.b).length>2?.6:1);
   if(p.job=='craft'&&t?.work&&r.scrap>0){const u=Math.min(r.scrap,.11*k*dt);r.scrap-=u;r.ammo+=u*6}
   if(p.job=='medic'&&t?.work){const hurt=S.people.filter(q=>q.hp<100).sort((a,b)=>a.hp-b.hp)[0];
     if(hurt&&r.meds>0){hurt.hp=Math.min(100,hurt.hp+4*k*dt);r.meds=Math.max(0,r.meds-.02*dt)}else r.meds+=.025*k*dt}
   if(p.job=='build'&&t){if(t.b&&t.b.done<1){t.b.done=Math.min(1,t.b.done+dt*k/TYPES[t.b.type].work);if(t.b.done>=1){syncBuilding(t.b);say(`${ic('hammer')} ${TYPES[t.b.type].name} finished`);save()}}
+    else if(t.repair){t.b.dmg=Math.max(0,t.b.dmg-dt*.1*k);if(Math.floor(t.b.dmg*3)!=t.b._dl)syncBuilding(t.b)}
     else if(t.fix&&r.wood>0){const u=Math.min(maxFence()-S.fence,9*k*dt);S.fence+=u;r.wood=Math.max(0,r.wood-u*.08)}}
 }
 
@@ -299,6 +308,14 @@ function event(){
   else if(k<.84){ask('SMOKE IN THE DISTANCE','A crashed truck may still hold supplies. Sending someone is risky.',[['Send one person',()=>{const p=pickOne(S.people);if(Math.random()<.7){r.food+=15;r.scrap+=20;r.ammo+=25;say(`${ic('join')} ${p.name} came back loaded`)}else{p.hp-=55;say(`${ic('heart')} ${p.name} was bitten and barely made it back`);if(p.hp<=0)kill(p,'never came back')}save()}],['Stay inside',()=>{}]])}
 }
 
+/* ---------- particles ---------- */
+const PART_GEO=new THREE.IcosahedronGeometry(1,0),partMats=new Map(),parts=[],partPool=[];
+function pmat(c){let m=partMats.get(c);if(!m){m=new THREE.MeshBasicMaterial({color:c});partMats.set(c,m)}return m}
+function puff(x,y,z,c,s,vy,life){if(parts.length>=220)return;let m=partPool.pop();if(!m){m=new THREE.Mesh(PART_GEO,pmat(c));scene.add(m)}
+  m.material=pmat(c);m.visible=true;m.position.set(x,y,z);m.scale.setScalar(s);parts.push({m,vy,life,max:life,s,vx:rnd(-.3,.3),vz:rnd(-.3,.3)})}
+function partUpdate(dt){for(let i=parts.length;i--;){const p=parts[i];p.life-=dt;if(p.life<=0){p.m.visible=false;partPool.push(p.m);parts.splice(i,1);continue}
+  p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;p.m.position.y+=p.vy*dt;p.vy-=dt*.6;p.m.scale.setScalar(p.s*(.4+.6*p.life/p.max))}}
+
 /* ---------- simulation ---------- */
 const tracerGeo=new THREE.BufferGeometry();tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(40*6),3));
 const tracers=new THREE.LineSegments(tracerGeo,new THREE.LineBasicMaterial({color:'#ffd27a'}));tracers.frustumCulled=false;scene.add(tracers);
@@ -320,6 +337,7 @@ function step(dt){
     if(S.night&&p.job=='guard'&&!t?.tower&&zombies.length){let z=null,bd=1e9;for(const q of zombies){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;z=q}}if(bd>7)t={x:clamp(z.x,-w+1,w-1),z:clamp(z.z,-h+1,h-1)}}
     if(!t)t={x:Math.cos(S.people.indexOf(p)*2.4)*1.9,z:Math.sin(S.people.indexOf(p)*2.4)*1.9};
     const there=walkTo(p._o,p,t.x,t.z,3.2,dt);moving=!there;
+    if(moving&&Math.random()<dt*4)puff(p.x,.08,p.z,'#c2a46e',.07,.25,.45);
     p._o.position.set(p.x,there&&t.tower?2.45:0,p.z);p._t+=dt*9;stride(p._o,p._t,moving?1:0);
     p._o.body.position.y=there&&!safe&&p.job!='guard'&&p.job!='idle'?Math.abs(Math.sin(p._t*.6))*-.14:0;
     if(there&&!safe)produce(p,dt,t);
@@ -338,8 +356,9 @@ function step(dt){
     const out=Math.abs(z.x)>w+.6||Math.abs(z.z)>h+.6;let tx=0,tz=0,attack=false;
     if(!z.in&&S.fence>0){tx=clamp(z.x,-w,w);tz=clamp(z.z,-h,h);if(!out){attack=true;atFence++;S.fence=Math.max(0,S.fence-z.dmg*dt*(atFence>14?.3:1));if(S.fence<=0)say(ic('burst')+' The fence is down!')}}
     else{z.in=true;let v=null,bd=1e9;for(const p of S.people){if(p.away)continue;const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd){bd=d;v=p}}
-      if(v){tx=v.x;tz=v.z;if(bd<1){attack=true;v.hp-=z.dmg*dt*3;if(v.hp<=0)kill(v,'was taken by the horde')}}}
+      if(v){tx=v.x;tz=v.z;if(bd<1){attack=true;if(Math.random()<dt*5)puff(v.x,1.2,v.z,'#7a1010',.06,.8,.5);v.hp-=z.dmg*dt*3;if(v.hp<=0)kill(v,'was taken by the horde')}}}
     if(!attack)walkTo(z.o,z,tx,tz,z.speed,dt);else face(z.o,tx-z.x,tz-z.z);
+    if(z.in)for(const b of S.buildings){if(b.done<1)continue;if(Math.hypot(cx(b.i)-z.x,cz(b.j)-z.z)<2.2){b.dmg=Math.min(1,(b.dmg||0)+dt*.05);if(Math.floor(b.dmg*3)!=b._dl)syncBuilding(b)}}
     z.t+=dt*z.speed*4;stride(z.o,z.t,attack?0:.8);
     z.o.position.set(z.x,0,z.z);z.o.body.rotation.z=attack?-Math.abs(Math.sin(z.t*1.6))*.25:-.12+Math.sin(z.t)*.06;
   }
@@ -354,11 +373,11 @@ function view(){
   camera.position.set(Math.sin(AZ)*Math.cos(EL),Math.sin(EL),Math.cos(AZ)*Math.cos(EL)).multiplyScalar(120).add(look);camera.lookAt(look);camera.updateMatrixWorld();
 }
 addEventListener('resize',view);
-const SKY={day:['#c3a673','#fff1d6','#ffe6b8',2.5,1.35],dusk:['#a8684a','#ffb48a','#ff8a3d',2.3,1],night:['#1b2540','#8aa0dc','#b4caff',1.3,1.2]};
+const SKY={day:['#c3a673','#fff1d6','#ffe6b8',2.5,1.35,1.05],dusk:['#a8684a','#ffb48a','#ff8a3d',2.3,1,1.0],night:['#1b2540','#8aa0dc','#b4caff',1.3,1.2,.9]};
 const tmp=new THREE.Color();
 function sky(dt){
   const s=SKY[S.night?'night':S.t>DAY*.75?'dusk':'day'],k=1-Math.exp(-dt*1.2);
-  scene.background.lerp(tmp.set(s[0]),k);hemi.color.lerp(tmp.set(s[1]),k);sun.color.lerp(tmp.set(s[2]),k);sun.intensity+=(s[3]-sun.intensity)*k;hemi.intensity+=(s[4]-hemi.intensity)*k;
+  scene.background.lerp(tmp.set(s[0]),k);scene.fog.color.lerp(tmp.set(s[0]),k);renderer.toneMappingExposure+=(s[5]-renderer.toneMappingExposure)*k;hemi.color.lerp(tmp.set(s[1]),k);sun.color.lerp(tmp.set(s[2]),k);sun.intensity+=(s[3]-sun.intensity)*k;hemi.intensity+=(s[4]-hemi.intensity)*k;
   campGlow.intensity+=((S.night?26:S.t>DAY*.75?10:2)-campGlow.intensity)*k;
 }
 
@@ -427,7 +446,7 @@ function tap(x,y){
   if(placing){if(!ray.ray.intersectPlane(plane,hit))return;let best=null,bd=CELL*.8;for(let i=a;i<=c;i++)for(let j=b;j<=d;j++){const q=Math.hypot(cx(i)-hit.x,cz(j)-hit.z);if(q<bd&&free(i,j)){bd=q;best=[i,j]}}
     if(best&&can(TYPES[placing].cost)){pay(TYPES[placing].cost);const n={type:placing,i:best[0],j:best[1],done:0};S.buildings.push(n);syncBuilding(n);
       if(!S.people.some(p=>p.job=='build'))say('Give someone the builder job in People');placing=null;showGhosts();save();renderPanel()}return}
-  const found=ray.intersectObjects(S.buildings.map(b=>b._m))[0];sel=found?S.buildings.find(b=>b._m==found.object):null;if(sel)tab=null;renderPanel();
+  const found=ray.intersectObjects(S.buildings.map(b=>b._m))[0];sel=found?S.buildings.find(b=>b._m==found.object||b._m.children.includes(found.object)):null;if(sel)tab=null;renderPanel();
 }
 const gl=$('gl'),pointers=new Map();let drag=null,pinch=0;
 function setZoom(z){zoom=clamp(z,.8,3);view()}
@@ -442,6 +461,9 @@ gl.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.delt
 
 /* ---------- loop ---------- */
 function draw(dt){
+  if(S){for(const b of S.buildings)if(b.done>=1&&(b.dmg||0)>.6&&Math.random()<dt*3)puff(cx(b.i)+rnd(-.4,.4),2.2,cz(b.j),'#4a4540',.22,.6,1.8);
+    if(Math.random()<dt*6)puff(rnd(-.2,.2),1,rnd(-.2,.2),'#ffb347',.035,1.2,.6);}
+  partUpdate(dt);
   if(Math.abs(fenceGroup.userData.ratio-S.fence/maxFence())>.04)buildFence();
   const f=.85+rnd(0,.3);flame.scale.set(1,f,1);
   const a=tracerGeo.attributes.position.array;a.fill(0);
