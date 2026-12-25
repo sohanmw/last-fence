@@ -34,3 +34,4 @@ body.menu #bottom,body.menu #top{visibility:hidden}
 #screen p{max-width:480px;font-size:14px;line-height:1.5;color:#f1e4c8;margin-bottom:14px}
 #screen button{background:#ffc31f;color:#2b1c00;border-radius:12px;padding:13px 34px;font-weight:900;font-size:18px;margin:4px}
 #screen button.alt{background:#0000;color:#fff;border:2px solid #fff8;font-size:14px;padding:9px 18px}
+.vi{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}

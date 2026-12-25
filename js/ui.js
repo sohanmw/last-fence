@@ -11,14 +11,14 @@ function hud(){
   $('coinTxt').textContent=G.coins;$('killTxt').textContent=G.kills;
   SHOP.forEach((s,i)=>{const b=btns[i],l=G.lv[s.k],maxed=l>=s.max,c=cost(s),can=!maxed&&G.coins>=c;
     b.disabled=!can;b.classList.toggle('can',can);b.querySelector('small').textContent=maxed?'full':s.sub(l);b.querySelector('em').textContent=maxed?'MAX':c});
-  const w=$('bWave');w.hidden=phase!='build';w.textContent=G.wave>1?`Wave ${G.wave} in ${Math.ceil(nextT)}s ▶`:'Start wave ▶';
+  const w=$('bWave');w.hidden=phase!='build';const wl=(G.wave>1?`Wave ${G.wave} in ${Math.ceil(nextT)}s `:'Start wave ')+ic('play');if(w.dataset.l!=wl)w.innerHTML=w.dataset.l=wl;
   $('bStrike').querySelector('i').style.width=strikeCd/24*100+'%';$('bRally').querySelector('i').style.width=rallyCd/35*100+'%';
   $('bStrike').classList.toggle('armed',arming);$('bRally').classList.toggle('armed',rallyT>0);
 }
 let toastT;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;e.style.fontSize=`clamp(18px,${Math.min(6,150/t.length)}vw,46px)`;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,1900)}
 function screen(t,s,p,go,neu){$('sTitle').textContent=t;$('sSub').textContent=s;$('sText').textContent=p;$('sGo').textContent=go;$('sGo').hidden=false;$('sNew').hidden=!neu;$('screen').style.display='flex';document.body.classList.add('menu')}
 function begin(state){
-  audio();clearBattle();G=state;resetUnits();phase='build';paused=false;nextT=18;$('screen').style.display='none';document.body.classList.remove('menu');$('bPause').textContent='❚❚';hud();
+  audio();clearBattle();G=state;resetUnits();phase='build';paused=false;nextT=18;$('screen').style.display='none';document.body.classList.remove('menu');$('bPause').innerHTML=ic('pause');hud();
   if(G.wave==1)toast('BUY DEFENCES, THEN START');
 }
 $('sGo').onclick=()=>{
@@ -30,8 +30,8 @@ $('sGo').onclick=()=>{
 $('sNew').onclick=()=>{saved=null;try{localStorage.removeItem(KEY)}catch(e){}begin(fresh())};
 $('bWave').onclick=()=>{startWave();hud()};
 $('bSpeed').onclick=()=>{speed=speed==1?2:speed==2?3:1;$('bSpeed').textContent=speed+'×'};
-$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'▶':'❚❚'};
-$('bSound').onclick=()=>{soundOn=!soundOn;$('bSound').textContent=soundOn?'🔊':'🔇';audio();if(master)master.gain.value=soundOn?1:0};
+$('bPause').onclick=()=>{paused=!paused;$('bPause').innerHTML=ic(paused?'play':'pause')};
+$('bSound').onclick=()=>{soundOn=!soundOn;$('bSound').innerHTML=ic(soundOn?'sound':'mute');audio();if(master)master.gain.value=soundOn?1:0};
 $('bStrike').onclick=()=>{audio();if(phase!='wave'){toast('SAVE IT FOR A WAVE');return}if(strikeCd>0)return;arming=!arming;if(arming)toast('TAP THE HORDE');else aim.visible=false;hud()};
 $('bRally').onclick=()=>{audio();if(phase!='wave'){toast('SAVE IT FOR A WAVE');return}if(rallyCd>0)return;rallyT=8;rallyCd=35;tone(300,600,.4,.2,'square');toast('DOUBLE FIRE RATE');hud()};
 
