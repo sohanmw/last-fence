@@ -35,3 +35,9 @@ Then open http://localhost:8000. Opening index.html directly from disk will not 
 ## Settlement mode
 
 Open `settlement.html` (https://sohanmw.github.io/last-fence/settlement.html). Grow a fenced camp: build, give survivors jobs, keep food, water and ammo coming, and hold the fence at night. Time only moves while you play.
+
+## Checks
+
+Every push runs `tests/check.py` in GitHub Actions. It plays the settlement with simulated players and fails if the camp is too easy or too hard, or if scavenging runs break.
+
+To run it locally: `python3 -m http.server 8000` in this folder, then `pip install playwright && playwright install chromium && python3 tests/check.py`.

@@ -1,0 +1,24 @@
+name: Settlement checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Serve the game
+        run: |
+          python3 -m http.server 8000 &
+          sleep 2
+      - name: Run balance and scavenging checks
+        run: python3 tests/check.py http://localhost:8000

@@ -47,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offs
 <div id="log" role="log"></div>
 <div id="bottom">
   <div id="panel" class="card" hidden></div>
-  <div id="tabs"><button data-t="build"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#aab4bc" d="M8 3h7l4 4-2 2-2-2-2 2-6-4z"/><path fill="#b5773f" d="M11 7.500l2.5 2.5-8.5 11.5-3-3z"/></svg> Build</button><button data-t="people"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="8.5" cy="7" r="3.5"/><path d="M2 20c0-5 3-8 6.5-8s6.5 3 6.5 8z"/><circle cx="17" cy="8" r="2.8"/><path d="M16 12.500c3.5-.500 6 2.5 6 7h-5c0-3-.300-5-1-7z"/></g></svg> People</button><button id="bNight"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd766" d="M14 2a10 10 0 1 0 8 14A8 8 0 0 1 14 2z"/></svg> End day</button></div>
+  <div id="tabs"><button data-t="build"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#aab4bc" d="M8 3h7l4 4-2 2-2-2-2 2-6-4z"/><path fill="#b5773f" d="M11 7.500l2.5 2.5-8.5 11.5-3-3z"/></svg> Build</button><button data-t="people"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="8.5" cy="7" r="3.5"/><path d="M2 20c0-5 3-8 6.5-8s6.5 3 6.5 8z"/><circle cx="17" cy="8" r="2.8"/><path d="M16 12.500c3.5-.500 6 2.5 6 7h-5c0-3-.300-5-1-7z"/></g></svg> People</button><button data-t="map"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M9 4v14M15 6v14"/></svg> Scavenge</button><button id="bNight"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd766" d="M14 2a10 10 0 1 0 8 14A8 8 0 0 1 14 2z"/></svg> End day</button></div>
 </div>
 <div id="modal"><div class="card"><h2 id="mTitle"></h2><p id="mText">Loading…</p><div id="mBtns"></div></div></div>
 
@@ -147,12 +147,20 @@ const JOBS={idle:'Resting',build:'Builder',farm:'Farmer',water:'Water carrier',w
 const RES={food:ic('food'),water:ic('water'),wood:ic('wood'),scrap:ic('scrap'),ammo:ic('ammo'),meds:ic('meds')};
 const DAY=70,NIGHT=40,SIZES=[[7,6],[9,8],[11,10],[13,12]],EXPAND=[{wood:80,scrap:40},{wood:160,scrap:100},{wood:280,scrap:200}];
 let S,paused=false,speed=1,zombies=[],shots=[],placing=null,tab=null,sel=null,logs=[],asking=false,clockT=0;
+const DESTS=[
+  {id:'farm',name:'Abandoned farm',desc:'Quiet and safe. Small haul.',risk:.12,loot:{food:[4,10],water:[2,6],wood:[4,10]}},
+  {id:'pharm',name:'Pharmacy',desc:'Medicine from the back shelves.',risk:.25,loot:{meds:[3,7],food:[0,4]}},
+  {id:'super',name:'Supermarket',desc:'Food and water, picked over.',risk:.3,loot:{food:[8,18],water:[4,10]}},
+  {id:'gas',name:'Gas station',desc:'Scrap, wood and some ammo.',risk:.35,loot:{scrap:[8,16],ammo:[10,25]}},
+  {id:'depot',name:'Military depot',desc:'Big ammo stores. Heavy risk.',risk:.6,loot:{ammo:[30,60],meds:[2,5],scrap:[5,12]}}
+];
+let selDest=null;
 const person=name=>({name,skill:pickOne(SKILLS),job:'idle',hp:100,morale:75,x:rnd(-2,2),z:rnd(-2,2)});
 function freshState(){
   const names=[...NAMES].sort(()=>Math.random()-.5);
   const people=names.slice(0,5).map(person);['farm','water','wood','build','guard'].forEach((j,i)=>{people[i].job=j;people[i].skill=j});
   return{day:1,t:0,night:false,size:0,fence:300,res:{food:30,water:30,wood:60,scrap:30,ammo:100,meds:4},
-    buildings:[{type:'shack',i:-2,j:-2,done:1},{type:'shack',i:1,j:-2,done:1},{type:'farm',i:-2,j:1,done:1},{type:'well',i:1,j:1,done:1},{type:'lumber',i:3,j:0,done:1},{type:'scrap',i:-3,j:0,done:1}],people,dead:0,kills:0}
+    buildings:[{type:'shack',i:-2,j:-2,done:1},{type:'shack',i:1,j:-2,done:1},{type:'farm',i:-2,j:1,done:1},{type:'well',i:1,j:1,done:1},{type:'lumber',i:3,j:0,done:1},{type:'scrap',i:-3,j:0,done:1}],people,dead:0,kills:0,trips:[]}
 }
 const half=()=>[SIZES[S.size][0]*CELL/2,SIZES[S.size][1]*CELL/2];
 const bounds=()=>{const[w,h]=SIZES[S.size];return[-(w>>1),-(h>>1),-(w>>1)+w-1,-(h>>1)+h-1]};
@@ -193,7 +201,7 @@ const at=(i,j)=>S.buildings.find(b=>b.i==i&&b.j==j);
 const free=(i,j)=>!at(i,j)&&!(Math.abs(cx(i))<2&&Math.abs(cz(j))<2);
 function syncBuilding(b){if(b._m)scene.remove(b._m);b._m=b.done>=1?model(b.type):scaffold();b._m.position.set(cx(b.i),0,cz(b.j));scene.add(b._m);b._built=b.done>=1}
 const SHIRTS={idle:'#8a8578',build:'#d08a2a',farm:'#5f8a3a',water:'#3a86a8',wood:'#a8432f',scrap:'#7a5a8a',craft:'#5a5f66',medic:'#e4e2d8',guard:'#2f4a6e'};
-function syncPerson(p){if(p._o)scene.remove(p._o);p._o=figure(SHIRTS[p.job],'#3a332b','#d29a72');p._shirt=p.job;p._o.position.set(p.x,0,p.z);p._t=rnd(0,6);p._cd=rnd(0,1)}
+function syncPerson(p){if(p._o)scene.remove(p._o);p._o=figure(SHIRTS[p.job],'#3a332b','#d29a72');p._shirt=p.job;p._o.visible=!p.away;p._o.position.set(p.x,0,p.z);p._t=rnd(0,6);p._cd=rnd(0,1)}
 let worldObjects=[];
 function rebuild(){
   for(const o of worldObjects)scene.remove(o);worldObjects=[];
@@ -242,9 +250,29 @@ function spawn(){
   const o=figure(pickOne(['#77706a','#6a5a5a','#5a6468']),'#45413a',big?'#8a7a9a':'#8fa57d',true);o.scale.setScalar(big?1.7:1.1);o.position.set(x,0,z);
   zombies.push({o,x,z,hp:(big?110:30)*(1+S.day*.05),speed:rnd(.9,1.6)*(big?.8:1),dmg:big?4:1.3,t:rnd(0,6),in:false});
 }
+function sendTrip(p,d){
+  if(S.night||p.away||!d)return;
+  p.away=d.id;p._o.visible=false;S.trips.push({name:p.name,dest:d.id});
+  say(`${ic('walk')} ${p.name} heads to ${d.name}`);selDest=null;save();renderPanel();
+}
+function resolveTrips(){
+  for(const t of S.trips){
+    const p=S.people.find(q=>q.name==t.name),d=DESTS.find(x=>x.id==t.dest);
+    if(!p||!d)continue;
+    p.away=null;p._o.visible=true;p.x=rnd(-1.5,1.5);p.z=half()[1]-1.2;
+    const roll=Math.random();
+    if(roll<d.risk*.4){kill(p,`did not come back from ${d.name}`);continue}
+    const hurt=roll<d.risk;if(hurt)p.hp=Math.max(1,p.hp-40);
+    const f=hurt?.5:1,got=[];
+    for(const k in d.loot){const[a,b]=d.loot[k],n=Math.round((a+Math.random()*(b-a))*f);if(n>0){S.res[k]=(S.res[k]||0)+n;got.push(`+${n} ${RES[k]}`)}}
+    say(`${ic('join')} ${p.name} back from ${d.name}: ${got.join(' ')||'nothing useful'}${hurt?' (bitten)':''}`);
+  }
+  S.trips=[];
+}
 function dawn(){
   for(const z of zombies)scene.remove(z.o);zombies=[];
   S.night=false;S.t=0;S.day++;
+  resolveTrips();
   const r=S.res,n=S.people.length,fed=Math.min(1,r.food/n),wet=Math.min(1,r.water/n);
   r.food=Math.max(0,r.food-n);r.water=Math.max(0,r.water-n);
   const crowded=n>beds();
@@ -284,6 +312,7 @@ function step(dt){
     if((!queue&&!zombies.length)||S.t>NIGHT*2.5){say(ic('sun')+(S.fence>0?' You made it to morning':' Morning, at last'));dawn();return}
   }
   for(const p of[...S.people]){
+    if(p.away)continue;
     if(p._shirt!=p.job){syncPerson(p)}
     let t=targetFor(p),moving=false,safe=false;
     if(S.night&&p.job!='guard'){t={x:Math.cos(S.people.indexOf(p)*2.4)*1.7,z:Math.sin(S.people.indexOf(p)*2.4)*1.7};safe=true}
@@ -308,7 +337,7 @@ function step(dt){
     if(z.hp<=0){scene.remove(z.o);zombies.splice(i,1);S.kills++;if(Math.random()<.4)S.res.scrap+=1;continue}
     const out=Math.abs(z.x)>w+.6||Math.abs(z.z)>h+.6;let tx=0,tz=0,attack=false;
     if(!z.in&&S.fence>0){tx=clamp(z.x,-w,w);tz=clamp(z.z,-h,h);if(!out){attack=true;atFence++;S.fence=Math.max(0,S.fence-z.dmg*dt*(atFence>14?.3:1));if(S.fence<=0)say(ic('burst')+' The fence is down!')}}
-    else{z.in=true;let v=null,bd=1e9;for(const p of S.people){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd){bd=d;v=p}}
+    else{z.in=true;let v=null,bd=1e9;for(const p of S.people){if(p.away)continue;const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd){bd=d;v=p}}
       if(v){tx=v.x;tz=v.z;if(bd<1){attack=true;v.hp-=z.dmg*dt*3;if(v.hp<=0)kill(v,'was taken by the horde')}}}
     if(!attack)walkTo(z.o,z,tx,tz,z.speed,dt);else face(z.o,tx-z.x,tz-z.z);
     z.t+=dt*z.speed*4;stride(z.o,z.t,attack?0:.8);
@@ -341,6 +370,20 @@ function renderPanel(){
   if(placing){add('div','',`<div id="hint">Tap a green square to place the ${TYPES[placing].name.toLowerCase()}</div>`);add('button','item','<b>Cancel</b>',()=>{placing=null;showGhosts();renderPanel()});return}
   if(sel){const T=TYPES[sel.type];add('div','',`<div id="hint">${T.name}${sel.done<1?` · ${Math.round(sel.done*100)}% built`:''}<br><small>${T.desc}</small></div>`);
     const g=add('div','grid','');for(const[label,fn]of[['Take it down (half the materials back)',()=>{scene.remove(sel._m);S.buildings.splice(S.buildings.indexOf(sel),1);for(const k in T.cost)S.res[k]+=Math.floor(T.cost[k]/2);sel=null;save();renderPanel()}],['Close',()=>{sel=null;renderPanel()}]]){const b=document.createElement('button');b.className='item';b.innerHTML=`<b>${label}</b>`;b.onclick=fn;g.appendChild(b)}return}
+  if(tab=='map'){
+    const ready=S.people.filter(p=>!p.away&&p.job!='guard');
+    add('div','',`<div id="hint">${S.night?'Nobody leaves after dark. Runs come back at dawn.':'Runs leave now and come back at dawn. Pick a place, then a survivor.'}</div>`);
+    const g=add('div','grid','');
+    for(const d of DESTS){const b=document.createElement('button');b.className='item';b.disabled=S.night||!ready.length;
+      b.innerHTML=`<b>${d.name}</b><small>${d.desc}</small><em>Risk: ${d.risk>.45?'high':d.risk>.25?'medium':'low'}</em>`;
+      if(selDest==d.id)b.style.outline='3px solid #ffc31f';b.onclick=()=>{selDest=d.id;renderPanel()};g.appendChild(b)}
+    const d=DESTS.find(x=>x.id==selDest);
+    if(d&&!S.night){add('div','',`<div id="hint">Send who to ${d.name}?</div>`);const pg=add('div','grid','');
+      if(!ready.length)add('div','',`<small>Everyone who can go is already out or on guard.</small>`);
+      for(const p of ready){const b=document.createElement('button');b.className='item';b.innerHTML=`<b>${p.name}</b><small>${JOBS[p.job]} · ${Math.round(p.hp)} health</small><em>Send</em>`;b.onclick=()=>sendTrip(p,d);pg.appendChild(b)}}
+    const out=S.people.filter(p=>p.away);
+    if(out.length)add('div','',`<div id="hint">Out now: ${out.map(p=>p.name+' at '+DESTS.find(x=>x.id==p.away).name).join(', ')}</div>`);
+  }
   if(tab=='build'){const g=add('div','grid','');
     const mk=(html,ok,fn,id)=>{const b=document.createElement('button');b.className='item';b.innerHTML=html;b.disabled=!ok;b.onclick=fn;b.dataset.cost=id;g.appendChild(b)};
     for(const[k,T]of Object.entries(TYPES))mk(`<b>${T.name}</b><small>${T.desc}</small><em>${costText(T.cost)}</em>`,can(T.cost),()=>{placing=k;showGhosts();renderPanel()},k);
@@ -350,7 +393,7 @@ function renderPanel(){
       const s=document.createElement('select');s.setAttribute('aria-label','Job for '+p.name);for(const[k,v]of Object.entries(JOBS))s.add(new Option(v,k,false,k==p.job));s.onchange=()=>{p.job=s.value;save()};row.appendChild(s)}
     liveStats()}
 }
-function liveStats(){if(tab!='people')return;for(const r of document.querySelectorAll('.person')){const p=S.people.find(q=>q.name==r.dataset.n);if(p)r.querySelector('.st').innerHTML=`${ic('heart')} ${Math.round(p.hp)}  ${ic('mood')} ${Math.round(p.morale)}`}}
+function liveStats(){if(tab!='people')return;for(const r of document.querySelectorAll('.person')){const p=S.people.find(q=>q.name==r.dataset.n);if(p)r.querySelector('.st').innerHTML=`${ic('heart')} ${Math.round(p.hp)}  ${ic('mood')} ${Math.round(p.morale)}${p.away?' · out at '+DESTS.find(d=>d.id==p.away).name:''}`}}
 function expand(){
   if(S.size>=SIZES.length-1||!can(EXPAND[S.size]))return;pay(EXPAND[S.size]);
   const old=S.buildings.map(b=>[cx(b.i),cz(b.j)]);S.size++;
@@ -414,7 +457,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function start(state){
-  wipe();S=state;look.set(0,0,0);zoom=1;tab=null;placing=null;sel=null;queue=0;shots=[];logs=[];asking=false;$('modal').style.display='none';
+  wipe();S=state;S.trips=S.trips||[];S.people.forEach(p=>p.away=p.away||null);look.set(0,0,0);zoom=1;tab=null;placing=null;sel=null;queue=0;shots=[];logs=[];asking=false;$('modal').style.display='none';
   rebuild();view();renderPanel();hud();$('log').innerHTML='';
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(!paused)$('bPause').click()}});
@@ -427,7 +470,7 @@ function boot(hot){
   requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.snapshot(()=>({saved}));
-window.__s={get S(){return S},get zombies(){return zombies},step,draw,hud,start,freshState,expand,ask,TYPES,get asking(){return asking},stop(){window.requestAnimationFrame=()=>0},
+window.__s={sendTrip:(n,d)=>{const p=S.people.find(q=>q.name==n);if(p)sendTrip(p,DESTS.find(x=>x.id==d))},get S(){return S},get zombies(){return zombies},step,draw,hud,start,freshState,expand,ask,TYPES,get asking(){return asking},stop(){window.requestAnimationFrame=()=>0},
   answer(i=0){$('mBtns').children[i]?.click()},tab(t){tab=t;renderPanel()},build(type){const[a,b,c,d]=bounds();if(!can(TYPES[type].cost))return false;for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)if(free(i,j)){pay(TYPES[type].cost);const n={type,i,j,done:0};S.buildings.push(n);syncBuilding(n);return true}return false},zoom:setZoom};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 </script>
